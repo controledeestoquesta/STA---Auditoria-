@@ -506,7 +506,9 @@ let STAFF, FROTA, staffMap, staffIdx, motMap, motIdx;
 const BASE_F = new Set(STAFF_BASE.map(s=>s[0])), BASE_M = new Set(FROTA_BASE.map(r=>r[0]));
 function reloadPeople(){
   const cf=store.get(K_CAD_F,[]), cm=store.get(K_CAD_M,[]);
-  STAFF=[...STAFF_BASE, ...cf.filter(c=>!BASE_F.has(c.m)).map(c=>[c.m,c.n,c.f])];
+  let px=[];try{px=JSON.parse(localStorage.getItem("audcd_colab_extra")||"[]");}catch(e){}
+  const ja=new Set([...STAFF_BASE.map(s=>s[0]),...cf.map(c=>c.m)]);
+  STAFF=[...STAFF_BASE, ...cf.filter(c=>!BASE_F.has(c.m)).map(c=>[c.m,c.n,c.f]), ...px.filter(x=>x&&x.m&&x.n&&!ja.has(String(x.m))).map(x=>[String(x.m),String(x.n).toUpperCase(),String(x.f||"").toUpperCase()])];
   FROTA=[...FROTA_BASE, ...cm.filter(c=>!BASE_M.has(c.cod)).map(c=>[c.cod,c.n,c.frota])];
   staffMap=new Map(STAFF.map(s=>[s[0], {m:s[0], n:s[1], f:s[2]}]));
   staffIdx=STAFF.map(s=>norm(s[0]+" "+s[1]+" "+s[2]));
@@ -954,6 +956,8 @@ $("cfForm").addEventListener("submit",e=>{
   const i=list.findIndex(c=>c.m===m);
   if (i>=0) list[i]={...list[i], n, f}; else list.unshift(rec);
   if (!store.set(K_CAD_F,list)) return;
+  /* o cadastro vale para o app inteiro: entra na lista de colaboradores do portal (enviada para a planilha) */
+  try{ const px=JSON.parse(localStorage.getItem("audcd_colab_extra")||"[]"), k=px.findIndex(x=>String(x.m)===m), o={m,n,f,sync:false}; if(k>=0) px[k]=Object.assign(px[k],o); else px.push(o); localStorage.setItem("audcd_colab_extra",JSON.stringify(px)); }catch(e){}
   reloadPeople(); toast(editF!==null?"Funcionário atualizado":"Funcionário cadastrado"); resetF(); renderCad();
 });
 $("cmForm").addEventListener("submit",e=>{
@@ -1019,7 +1023,7 @@ function portalEntrar(){ const l=portalLogin(); if(!l){ libPortalTela(); return;
   if(!LIB_PERMS.some(p=>(l.perms||[]).includes(p))){ libPortalTela("Seu login ("+l.mat+") não tem acesso à Liberação de mercadorias. Peça ao administrador para liberar no Permissionamento."); return; }
   if(!(me&&me.m===String(l.mat))) libEntrarComo(String(l.mat), l.nome); }
 portalEntrar();
-window.addEventListener("storage", e=>{ if(e.key==="audcd_login"){ const l=portalLogin(); if(!l||!(me&&me.m===String(l.mat))) portalEntrar(); } });
+window.addEventListener("storage", e=>{ if(e.key==="audcd_colab_extra"){ try{ reloadPeople(); if(typeof renderCad==="function") renderCad(); }catch(x){} return; } if(e.key==="audcd_login"){ const l=portalLogin(); if(!l||!(me&&me.m===String(l.mat))) portalEntrar(); } });
 </script>
 <script>
 /* integração com o app de auditoria (aba Controle de Estoque → Liberação): entra com o mesmo login do app */
