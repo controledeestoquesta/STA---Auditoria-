@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 95)
+ * Auditoria STA – Santa Therezinha (versão 96)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -682,6 +682,15 @@ function doPost(e) {
       try { return resposta(rotSalvar(dados.rotina, dados.data, dados.linhas || [], dados.arquivo || '', sessao)); } finally { lkr.releaseLock(); }
     } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
   }
+  if (['mis_ler', 'mis_salvar', 'mis_excluir'].indexOf(dados.acao) >= 0) {
+    const pm = function (x) { return sessao.permissoes.indexOf(x) >= 0; };
+    if (!(pm('aud_adm') || pm('aud_mis') || pm('ce_gest') || GESTORES_APP.indexOf(String(sessao.matricula)) >= 0)) return resposta({ ok: false, erro: 'Sem permissão de Missões Logísticas (aud_mis).' });
+    try {
+      if (dados.acao === 'mis_ler') return resposta(Object.assign({ ok: true }, lerAba(abrirPlanilha(), ABA_MIS, COLS_MIS)));
+      const lkm = LockService.getScriptLock(); lkm.waitLock(30000);
+      try { return resposta(dados.acao === 'mis_salvar' ? misSalvar(dados.missao || {}, sessao) : misExcluir(String(dados.id || ''), sessao)); } finally { lkm.releaseLock(); }
+    } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
+  }
   if (dados.acao === 'alerta_gestao' || dados.acao === 'alerta_gestao_listar') {
     try { return resposta(agAcao(dados, sessao)); } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
   }
@@ -848,7 +857,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 95, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 96, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }
@@ -874,6 +883,7 @@ const PERMISSOES_CONHECIDAS = {
   aud_sol: 'Acesso a solicitacao de contagens',
   aud_sct: 'Contagens do SAC: recebe o alerta com som e faz a contagem fisica (quem pegar primeiro fica com a contagem)',
   aud_sca: 'Contagens do SAC: acompanhamento (quantidade contada por auditor, historico e comparativos)',
+  aud_mis: 'Missoes Logisticas: montar equipes, valores, historico, PDF e Excel',
   aud_box: 'Auditoria de BOX: auditoria dirigida dos conferentes com ocorrencia (Kombi, 3/4 e Truck)',
   aud_chp: 'Acesso ao setor Chep (notas e ajustes de inventario de paletes)',
   aud_vld: 'Acesso a auditoria de validade (AE/AP) no app e ao fechamento de validade',
@@ -899,7 +909,7 @@ const PERMISSOES_CONHECIDAS = {
 };
 /* gestores do Controle de Estoque: acesso completo automático (precisam ter uma linha com senha no Permissionamento) */
 const GESTORES_CE = ['10002001', '10002939'];
-const PERMS_GESTOR = ['aud_sca', 'aud_box', 'aud_adm', 'ce_est', 'ce_tra', 'ce_rtz', 'ce_pcg', 'ce_shl', 'ce_gest', 'ce_bas', 'aud_fch', 'aud_reg', 'aud_com', 'aud_cha', 'vc_sol'];
+const PERMS_GESTOR = ['aud_mis', 'aud_sca', 'aud_box', 'aud_adm', 'ce_est', 'ce_tra', 'ce_rtz', 'ce_pcg', 'ce_shl', 'ce_gest', 'ce_bas', 'aud_fch', 'aud_reg', 'aud_com', 'aud_cha', 'vc_sol'];
 
 /** Lê a aba Permissionamento (cria a coluna Status se não existir). */
 function tabelaPermissoes() {
@@ -1443,6 +1453,42 @@ function abaRot(nome, cols) {
   const cab = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(String);
   cols.forEach(function (c) { if (cab.indexOf(c) < 0) { sh.getRange(1, cab.length + 1).setValue(c); cab.push(c); } });
   return { sh: sh, cab: cab };
+}
+/* ===================== Missões Logísticas ===================== */
+const ABA_MIS = 'Missoes_Logisticas', COLS_MIS = ['ID_Missao', 'Data', 'Missao', 'Setor', 'Descricao', 'Valor_Padrao', 'Status', 'Qtd_Participantes', 'Valor_Total', 'Participantes_JSON', 'Criado_Por', 'Criado_Em', 'Atualizado_Por', 'Atualizado_Em'];
+const ABA_MISP = 'Missoes_Participantes', COLS_MISP = ['ID_Missao', 'Data', 'Missao', 'Setor', 'Status', 'Matricula', 'Nome', 'Funcao', 'Valor', 'Atualizado_Em'];
+const SETORES_MIS = ['Controle de Estoque', 'Adega', 'Recebimento', 'Separação', 'Reposição'];
+/** Grava (ou regrava pelo ID) uma missão e reescreve as linhas dos participantes dela. */
+function misSalvar(m, sessao) {
+  const id = String(m.ID_Missao || '').trim(), nome = String(m.Missao || '').trim().slice(0, 120);
+  if (!/^MIS-[\w-]{4,40}$/.test(id)) throw new Error('Missão sem identificação.');
+  if (!nome) throw new Error('Informe o nome da missão.');
+  if (SETORES_MIS.indexOf(m.Setor) < 0) throw new Error('Escolha o setor responsável.');
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(m.Data || ''))) throw new Error('Data inválida.');
+  const num = function (v) { const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n >= 0 && n < 1e6 ? Math.round(n * 100) / 100 : 0; };
+  const P = (Array.isArray(m.participantes) ? m.participantes : []).slice(0, 300).map(function (p) { return { mat: String(p.mat || '').slice(0, 20), nome: String(p.nome || '').slice(0, 120), fun: String(p.fun || '').slice(0, 80), v: num(p.v) }; }).filter(function (p) { return p.mat || p.nome; });
+  const st = ['Planejada', 'Realizada', 'Paga', 'Cancelada'].indexOf(m.Status) >= 0 ? m.Status : 'Planejada';
+  const quando = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss'), por = (sessao.nome || nomeDaMatricula(sessao.matricula) || '') + ' (' + sessao.matricula + ')';
+  const A = abaRot(ABA_MIS, COLS_MIS), sh = A.sh, cab = A.cab, n = sh.getLastRow(), iI = cab.indexOf('ID_Missao');
+  const ids = n >= 2 ? sh.getRange(2, iI + 1, n - 1, 1).getDisplayValues().map(function (l) { return l[0]; }) : [], k = ids.indexOf(id);
+  const ant = k >= 0 ? sh.getRange(k + 2, 1, 1, cab.length).getDisplayValues()[0] : null;
+  const o = { ID_Missao: id, Data: m.Data, Missao: nome, Setor: m.Setor, Descricao: String(m.Descricao || '').slice(0, 500), Valor_Padrao: num(m.Valor_Padrao), Status: st, Qtd_Participantes: P.length,
+    Valor_Total: Math.round(P.reduce(function (s, p) { return s + p.v; }, 0) * 100) / 100, Participantes_JSON: JSON.stringify(P),
+    Criado_Por: ant ? ant[cab.indexOf('Criado_Por')] : por, Criado_Em: ant ? ant[cab.indexOf('Criado_Em')] : quando, Atualizado_Por: por, Atualizado_Em: quando };
+  const linha = [cab.map(function (c) { return o[c] == null ? '' : String(o[c]); })];
+  if (k >= 0) sh.getRange(k + 2, 1, 1, cab.length).setNumberFormat('@').setValues(linha); else sh.getRange(n + 1, 1, 1, cab.length).setNumberFormat('@').setValues(linha);
+  misParticipantes(id, P.map(function (p) { return { ID_Missao: id, Data: o.Data, Missao: nome, Setor: o.Setor, Status: st, Matricula: p.mat, Nome: p.nome, Funcao: p.fun, Valor: p.v, Atualizado_Em: quando }; }));
+  return { ok: true, missao: o };
+}
+function misParticipantes(id, novas) {
+  const A = abaRot(ABA_MISP, COLS_MISP), sh = A.sh, cab = A.cab, n = sh.getLastRow(), iI = cab.indexOf('ID_Missao');
+  if (n >= 2) { const v = sh.getRange(2, iI + 1, n - 1, 1).getDisplayValues(); for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === id) sh.deleteRow(i + 2); }
+  if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, cab.length).setNumberFormat('@').setValues(novas.map(function (o) { return cab.map(function (c) { return o[c] == null ? '' : String(o[c]); }); }));
+}
+function misExcluir(id, sessao) {
+  const A = abaRot(ABA_MIS, COLS_MIS), sh = A.sh, cab = A.cab, n = sh.getLastRow(); if (n < 2) return { ok: true };
+  const v = sh.getRange(2, cab.indexOf('ID_Missao') + 1, n - 1, 1).getDisplayValues(); for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === id) sh.deleteRow(i + 2);
+  misParticipantes(id, []); return { ok: true };
 }
 /** Prévia de Cargas: cadastro de motoristas na aba Previa_Cargas_Motoristas (reescrita a cada gravação, só os ativos). */
 const ABA_PCG_MOT = 'Previa_Cargas_Motoristas', COLS_PCG_MOT = ['Codigo', 'Nome', 'Atualizado_Em', 'Atualizado_Por'];
