@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 94)
+ * Auditoria STA – Santa Therezinha (versão 95)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -109,7 +109,25 @@ ABAS.solicit = {
     'Matricula_Solicitante', 'Nome_Solicitante', 'Status', 'DataHora_Resposta', 'Qtd_Contada', 'Resultado', 'Respondido_Por', 'Tempo_Resposta_Min', 'Recebido_Em', 'Codigo_Invertido', 'Descricao_Invertido'],
   texto: ['ID_Auditoria', 'Data', 'DataHora', 'Carregamento', 'Codigo_Produto', 'NF', 'Matricula_Solicitante', 'DataHora_Resposta', 'Codigo_Invertido']
 };
-const CAMPOS_SOL = ['ID_Auditoria', 'Data', 'DataHora', 'Tipo_Contagem', 'Filial', 'Carregamento', 'Matricula_Motorista', 'Motorista', 'UF', 'Codigo_Produto', 'Descricao_Produto', 'Quantidade', 'NF', 'Motivo', 'Matricula_Solicitante', 'Nome_Solicitante', 'Status', 'DataHora_Resposta', 'Qtd_Contada', 'Resultado', 'Respondido_Por', 'Tempo_Resposta_Min', 'Codigo_Invertido', 'Descricao_Invertido'];
+/* contagem física (auditores): quem pegar a contagem fica com ela; as colunas entram na mesma aba da solicitação */
+const SCT_COLS = ['Contagem_Status', 'Contagem_Assumida_Mat', 'Contagem_Assumida_Por', 'Contagem_Assumida_Em', 'Endereco_Contagem', 'Qtd_Caixas', 'Qtd_Unidades', 'Un_Por_Caixa',
+  'Qtd_Contada_Total', 'Diferenca_Contagem', 'Contado_Por_Mat', 'Contado_Por', 'Contado_Em', 'Tempo_Assumir_Min', 'Tempo_Contagem_Min', 'Obs_Contagem'];
+ABAS.solicit.colunas = ABAS.solicit.colunas.concat(SCT_COLS);
+ABAS.solicit.texto = ABAS.solicit.texto.concat(['Contagem_Assumida_Mat', 'Contagem_Assumida_Em', 'Contado_Por_Mat', 'Contado_Em']);
+const CAMPOS_SOL = ['ID_Auditoria', 'Data', 'DataHora', 'Tipo_Contagem', 'Filial', 'Carregamento', 'Matricula_Motorista', 'Motorista', 'UF', 'Codigo_Produto', 'Descricao_Produto', 'Quantidade', 'NF', 'Motivo', 'Matricula_Solicitante', 'Nome_Solicitante', 'Status', 'DataHora_Resposta', 'Qtd_Contada', 'Resultado', 'Respondido_Por', 'Tempo_Resposta_Min', 'Codigo_Invertido', 'Descricao_Invertido'].concat(SCT_COLS);
+/* Auditoria de BOX: auditoria dirigida dos conferentes com ocorrência (1 linha por box sem divergência ou 1 linha por divergência) */
+ABAS.box = {
+  nome: 'Auditoria_Box', perm: 'aud_box',
+  colunas: ['ID_Auditoria', 'Data', 'DataHora', 'ID_Sessao', 'Matricula_Auditor', 'Nome_Auditor', 'Carregamento', 'Box', 'Numero_OS', 'Tipo_Veiculo',
+    'Matricula_Conferente', 'Nome_Conferente', 'Matricula_Separador', 'Nome_Separador', 'Resultado', 'Codigo_Produto', 'Descricao_Produto', 'Quantidade',
+    'Vl_Unitario', 'Valor_Total', 'Motivo', 'Causador', 'Matricula_Causador', 'Nome_Causador', 'Conferente_Em_Alerta', 'Observacao', 'Links_Fotos', 'Recebido_Em'],
+  texto: ['ID_Auditoria', 'Data', 'DataHora', 'ID_Sessao', 'Matricula_Auditor', 'Carregamento', 'Box', 'Numero_OS', 'Matricula_Conferente', 'Matricula_Separador', 'Codigo_Produto', 'Matricula_Causador']
+};
+const CAMPOS_BOX = ABAS.box.colunas.filter(function (c) { return c !== 'Recebido_Em'; });
+const MOTIVOS_CARGA_BOX = ['Falta', 'Avaria', 'Abastecimento', 'Sobras', 'Produto trocado', 'Produto próximo ao vencimento'];
+/* auditores que recebem as contagens do SAC (outros entram pela permissão aud_sct) */
+const CONTADORES_SAC = ['10003725', '10003583', '10002703'];
+const SCT_EXPIRA_MIN = 120;
 /* ===================== Setor Chep: PDFs de notas de paletes e ajustes de inventário ===================== */
 const ABA_CHEP = 'Chep_Documentos', PASTA_CHEP = 'Auditoria_Chep';
 const COLS_CHEP = ['ID', 'Data_Importacao', 'Tipo', 'Numero_Documento', 'Data_Documento', 'Destino', 'Quantidade_Paletes', 'Arquivo', 'Paginas', 'Link_Arquivo', 'Matricula', 'Importado_Por', 'Importado_Em', 'Paletes_CHEP', 'Paletes_PBR', 'Origem'];
@@ -434,6 +452,88 @@ function vlcPuladosResolverLote(ids, quem) {
 }
 /** Rode uma vez no editor para autorizar o acesso à planilha de validade. */
 function testarValidade() { const r = valLer(); return Object.keys(r.abas).map(function (k) { return k + ': ' + r.abas[k].valores.length + ' linhas'; }).join(' | '); }
+/* ===================== Auditoria de BOX ===================== */
+/** Box auditados (tudo) + ocorrências de conferente das auditorias de cargas dos últimos 62 dias (para o alerta do dia seguinte). */
+function boxLer() {
+  const ss = abrirPlanilha(), lim = new Date(); lim.setDate(lim.getDate() - 62);
+  const car = lerAba(ss, ABAS.cargas.nome, ['ID_Auditoria', 'DataHora', 'Matricula_Auditor', 'Nome_Auditor', 'Matricula_Conferente', 'Nome_Conferente', 'Box', 'Numero_OS', 'Codigo_Produto', 'Descricao_Produto', 'Quantidade', 'Motivo', 'Valor_Total', 'Causador', 'Matricula_Causador', 'Nome_Causador']);
+  const iD = car.colunas.indexOf('DataHora'), iC = car.colunas.indexOf('Causador');
+  car.registros = car.registros.filter(function (l) { const d = dataDeTexto(l[iD]); return String(l[iC]) !== 'Separador' && (!d || d >= lim); });
+  return { ok: true, box: lerAba(ss, ABAS.box.nome, CAMPOS_BOX), cargas: car };
+}
+/** 'dd/MM/yyyy HH:mm(:ss)' → Date (ou null). */
+function dataDeTexto(s) {
+  if (s instanceof Date) return s;
+  const m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null;
+}
+/* ===================== Contagens do SAC (contagem física pelos auditores) ===================== */
+function sctPode(sessao) {
+  const p = function (x) { return sessao.permissoes.indexOf(x) >= 0; }, mat = String(sessao.matricula);
+  const conta = p('aud_adm') || p('aud_sct') || CONTADORES_SAC.indexOf(mat) >= 0;
+  return { conta: conta, ver: conta || p('aud_sca') || p('aud_sol') || p('ce_gest') || GESTORES_APP.indexOf(mat) >= 0, adm: p('aud_adm') };
+}
+function sctAba() {
+  const sh = abrirPlanilha().getSheetByName(ABAS.solicit.nome);
+  if (!sh || sh.getLastRow() < 1) throw new Error('Aba ' + ABAS.solicit.nome + ' sem solicitações.');
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  SCT_COLS.forEach(function (c) { if (cab.indexOf(c) < 0) { sh.getRange(1, cab.length + 1).setValue(c); cab.push(c); } });
+  return { sh: sh, cab: cab };
+}
+/** Lista as solicitações com os campos da contagem. pendentes=true: só as que ainda faltam contar (a fila dos auditores). */
+function sctLer(dados, sessao) {
+  const P = sctPode(sessao);
+  if (!P.ver) return { ok: false, erro: 'Sem permissão das contagens do SAC (aud_sct ou aud_sca).' };
+  const t = lerAba(abrirPlanilha(), ABAS.solicit.nome, CAMPOS_SOL);
+  if (dados.pendentes) {
+    const iS = t.colunas.indexOf('Contagem_Status'), iR = t.colunas.indexOf('Resultado');
+    t.registros = t.registros.filter(function (l) { return String(l[iS]) !== 'Contada' && !/n[aã]o autorizada/i.test(String(l[iR])); });
+  }
+  return Object.assign({ ok: true, agora: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss'), conta: P.conta }, t);
+}
+/** Assumir / devolver / responder uma contagem (sempre dentro do lock). */
+function sctGravar(dados, sessao) {
+  const P = sctPode(sessao), mat = String(sessao.matricula), nome = String(sessao.nome || nomeDaMatricula(mat) || mat);
+  if (!P.conta) return { ok: false, erro: 'Só os auditores de contagem (aud_sct) podem fazer a contagem.' };
+  const A = sctAba(), sh = A.sh, cab = A.cab, n = sh.getLastRow();
+  if (n < 2) return { ok: false, erro: 'Solicitação não encontrada.' };
+  const ids = sh.getRange(2, cab.indexOf('ID_Auditoria') + 1, n - 1, 1).getDisplayValues().map(function (l) { return String(l[0]); }), k = ids.indexOf(String(dados.id || ''));
+  if (k < 0) return { ok: false, erro: 'Solicitação não encontrada (se acabou de ser criada, tente em instantes).' };
+  const lin = k + 2, linha = sh.getRange(lin, 1, 1, cab.length).getDisplayValues()[0], o = {};
+  cab.forEach(function (c, i) { o[c] = linha[i]; });
+  const agora = new Date(), tz = Session.getScriptTimeZone(), em = Utilities.formatDate(agora, tz, 'dd/MM/yyyy HH:mm:ss');
+  const min = function (s) { const d = dataDeTexto(s); return d ? Math.max(0, Math.round((agora - d) / 60000)) : ''; };
+  const set = function (c, v) { const i = cab.indexOf(c); if (i >= 0) sh.getRange(lin, i + 1).setNumberFormat('@').setValue(v == null ? '' : String(v)); };
+  const dono = String(o.Contagem_Assumida_Mat || ''), venceu = dono && min(o.Contagem_Assumida_Em) !== '' && min(o.Contagem_Assumida_Em) > SCT_EXPIRA_MIN;
+  const assumido = dono ? { mat: dono, por: o.Contagem_Assumida_Por, em: o.Contagem_Assumida_Em } : null;
+  if (o.Contagem_Status === 'Contada') return { ok: false, erro: 'Esta contagem já foi feita por ' + (o.Contado_Por || '—') + ' em ' + o.Contado_Em + '.', contada: true };
+  if (/n[aã]o autorizada/i.test(o.Resultado || '')) return { ok: false, erro: 'Esta solicitação foi marcada como contagem não autorizada.' };
+  const deOutro = dono && dono !== mat && !venceu && !P.adm;
+  if (dados.acao === 'sct_assumir') {
+    if (dono === mat) return { ok: true, em: o.Contagem_Assumida_Em, assumido: assumido };
+    if (deOutro) return { ok: false, erro: 'Esta contagem já foi assumida por ' + (o.Contagem_Assumida_Por || dono) + ' às ' + String(o.Contagem_Assumida_Em).slice(11, 16) + '.', assumido: assumido };
+    set('Contagem_Status', 'Em contagem'); set('Contagem_Assumida_Mat', mat); set('Contagem_Assumida_Por', nome); set('Contagem_Assumida_Em', em); set('Tempo_Assumir_Min', min(o.DataHora));
+    return { ok: true, em: em, assumido: { mat: mat, por: nome, em: em } };
+  }
+  if (dados.acao === 'sct_liberar') {
+    if (!dono) return { ok: true };
+    if (dono !== mat && !P.adm) return { ok: false, erro: 'Só ' + (o.Contagem_Assumida_Por || dono) + ' (quem assumiu) pode devolver esta contagem.' };
+    ['Contagem_Assumida_Mat', 'Contagem_Assumida_Por', 'Contagem_Assumida_Em', 'Tempo_Assumir_Min'].forEach(function (c) { set(c, ''); }); set('Contagem_Status', 'Aguardando');
+    return { ok: true };
+  }
+  /* sct_responder */
+  if (deOutro) return { ok: false, erro: 'Esta contagem está com ' + (o.Contagem_Assumida_Por || dono) + '. Só quem assumiu pode responder.', assumido: assumido };
+  const int = function (v) { const x = String(v == null ? '' : v).trim(); if (x === '') return 0; const n2 = Number(x.replace(',', '.')); if (!isFinite(n2) || n2 < 0 || n2 > 1e7) throw new Error('Quantidade inválida.'); return Math.round(n2); };
+  const cx = int(dados.caixas), un = int(dados.unidades), upc = int(dados.upc), tot = cx * (upc || 0) + un;
+  if (String(dados.caixas == null ? '' : dados.caixas).trim() === '' && String(dados.unidades == null ? '' : dados.unidades).trim() === '') throw new Error('Informe a quantidade de caixas e/ou de unidades.');
+  if (cx > 0 && !upc) throw new Error('Informe quantas unidades tem cada caixa.');
+  if (!dono || venceu || (dono !== mat && P.adm)) { set('Contagem_Assumida_Mat', mat); set('Contagem_Assumida_Por', nome); set('Contagem_Assumida_Em', dono && !venceu ? o.Contagem_Assumida_Em : em); if (!dono || venceu) set('Tempo_Assumir_Min', min(o.DataHora)); }
+  const ini = dono && !venceu ? o.Contagem_Assumida_Em : em;
+  set('Endereco_Contagem', String(dados.endereco || '').slice(0, 300)); set('Qtd_Caixas', cx); set('Qtd_Unidades', un); set('Un_Por_Caixa', upc || '');
+  set('Qtd_Contada_Total', tot); set('Diferenca_Contagem', o.Quantidade !== '' && isFinite(Number(o.Quantidade)) ? tot - Number(o.Quantidade) : '');
+  set('Contado_Por_Mat', mat); set('Contado_Por', nome); set('Contado_Em', em); set('Tempo_Contagem_Min', min(ini)); set('Obs_Contagem', String(dados.obs || '').slice(0, 300)); set('Contagem_Status', 'Contada');
+  return { ok: true, em: em, total: tot, min: min(ini) };
+}
 /** Responde uma solicitação de contagem: grava a resposta e o tempo (minutos) desde a solicitação. */
 function solResponder(id, qtd, resultado, sessao) {
   const ss = abrirPlanilha(), sh = ss.getSheetByName(ABAS.solicit.nome);
@@ -550,6 +650,18 @@ function doPost(e) {
   if (dados.acao === 'val_ler') {
     if (['aud_adm', 'aud_com', 'aud_fch', 'aud_vld'].every(function (x) { return sessao.permissoes.indexOf(x) < 0; })) return resposta({ ok: false, erro: 'Sem permissão para o fechamento de validade (aud_vld ou aud_fch).' });
     try { const r = valLer(); try { r.pulados = lerTab(ABA_VPUL, COLS_VPUL); } catch (e) { } return resposta(r); } catch (err) { return resposta({ ok: false, erro: 'Não consegui abrir a planilha de validade: ' + String(err.message || err) + ' (a conta dona do Apps Script precisa ter acesso a ela).' }); }
+  }
+  if (dados.acao === 'box_ler') {
+    const pb = function (x) { return sessao.permissoes.indexOf(x) >= 0; };
+    if (!['aud_adm', 'aud_box', 'aud_car', 'aud_com', 'ce_gest', 'aud_fch'].some(pb)) return resposta({ ok: false, erro: 'Sem permissão da auditoria de BOX (aud_box).' });
+    try { return resposta(boxLer()); } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
+  }
+  if (['sct_ler', 'sct_assumir', 'sct_liberar', 'sct_responder'].indexOf(dados.acao) >= 0) {
+    try {
+      if (dados.acao === 'sct_ler') return resposta(sctLer(dados, sessao));
+      const lkt = LockService.getScriptLock(); lkt.waitLock(30000);
+      try { return resposta(sctGravar(dados, sessao)); } finally { lkt.releaseLock(); }
+    } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
   }
   if (dados.acao === 'sol_ler' || dados.acao === 'sol_responder') {
     if (sessao.permissoes.indexOf('aud_adm') < 0 && sessao.permissoes.indexOf('aud_sol') < 0) return resposta({ ok: false, erro: 'Sem permissão de solicitação de contagens (aud_sol).' });
@@ -698,7 +810,7 @@ function doGet(e) {
       const s = validarToken(p.token);
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       const tem = function (x) { return s.permissoes.indexOf('aud_adm') >= 0 || s.permissoes.indexOf('aud_com') >= 0 || s.permissoes.indexOf('aud_fch') >= 0 || s.permissoes.indexOf('aud_reg') >= 0 || s.permissoes.indexOf('ce_gest') >= 0 || s.permissoes.indexOf(x) >= 0; };
-      if (!tem('aud_rua') && !tem('aud_ret') && !tem('aud_car') && !tem('aud_aer') && !tem('aud_pp') && !tem('aud_vale') && !tem('aud_sac') && !tem('aud_pro') && !tem('aud_adg') && !tem('aud_spk') && !tem('aud_sol') && !tem('aud_chp') && !tem('aud_vld')) return resposta({ ok: false, erro: 'Sem permissão para o fechamento.' });
+      if (!tem('aud_rua') && !tem('aud_ret') && !tem('aud_car') && !tem('aud_aer') && !tem('aud_pp') && !tem('aud_vale') && !tem('aud_sac') && !tem('aud_pro') && !tem('aud_adg') && !tem('aud_spk') && !tem('aud_sol') && !tem('aud_chp') && !tem('aud_vld') && !tem('aud_box')) return resposta({ ok: false, erro: 'Sem permissão para o fechamento.' });
       const vazio = { colunas: ['ID_Auditoria'], registros: [] };
       const out = {
         ok: true,
@@ -719,6 +831,7 @@ function doGet(e) {
         contagem: !(tem('aud_ret') || tem('aud_aer') || tem('aud_rua')) ? vazio : lerAba(ss, ABAS.contagem.nome, CAMPOS_CNT),
         saldo: !tem('aud_spk') ? vazio : lerAba(ss, ABAS.saldo.nome, CAMPOS_SPK),
         solicit: !tem('aud_sol') ? vazio : lerAba(ss, ABAS.solicit.nome, CAMPOS_SOL),
+        box: !(tem('aud_box') || tem('aud_car')) ? vazio : lerAba(ss, ABAS.box.nome, CAMPOS_BOX),
         validade: !(tem('aud_vld') || tem('aud_rua')) ? vazio : lerAba(ss, ABAS.validade.nome, CAMPOS_VLA),
         chep: !(tem('aud_chp') || tem('aud_com')) ? vazio : lerTab(ABA_CHEP, COLS_CHEP),
         sobras: s.permissoes.indexOf('aud_adm') < 0 ? [] : lerSobras(ss),
@@ -735,7 +848,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 94, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 95, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }
@@ -759,6 +872,9 @@ const PERMISSOES_CONHECIDAS = {
   aud_spk: 'Acesso a auditoria de saldo de picking',
   aud_rot: 'Acesso a importacao das rotinas (1707, 8597, 1350, cadastro, O.S. 51)',
   aud_sol: 'Acesso a solicitacao de contagens',
+  aud_sct: 'Contagens do SAC: recebe o alerta com som e faz a contagem fisica (quem pegar primeiro fica com a contagem)',
+  aud_sca: 'Contagens do SAC: acompanhamento (quantidade contada por auditor, historico e comparativos)',
+  aud_box: 'Auditoria de BOX: auditoria dirigida dos conferentes com ocorrencia (Kombi, 3/4 e Truck)',
   aud_chp: 'Acesso ao setor Chep (notas e ajustes de inventario de paletes)',
   aud_vld: 'Acesso a auditoria de validade (AE/AP) no app e ao fechamento de validade',
   aud_fch: 'Acesso ao fechamento completo (todas as auditorias, somente leitura)',
@@ -783,7 +899,7 @@ const PERMISSOES_CONHECIDAS = {
 };
 /* gestores do Controle de Estoque: acesso completo automático (precisam ter uma linha com senha no Permissionamento) */
 const GESTORES_CE = ['10002001', '10002939'];
-const PERMS_GESTOR = ['aud_adm', 'ce_est', 'ce_tra', 'ce_rtz', 'ce_pcg', 'ce_shl', 'ce_gest', 'ce_bas', 'aud_fch', 'aud_reg', 'aud_com', 'aud_cha', 'vc_sol'];
+const PERMS_GESTOR = ['aud_sca', 'aud_box', 'aud_adm', 'ce_est', 'ce_tra', 'ce_rtz', 'ce_pcg', 'ce_shl', 'ce_gest', 'ce_bas', 'aud_fch', 'aud_reg', 'aud_com', 'aud_cha', 'vc_sol'];
 
 /** Lê a aba Permissionamento (cria a coluna Status se não existir). */
 function tabelaPermissoes() {
@@ -822,6 +938,7 @@ function lerPermissoes() {
   /* Central de Vales: aprovadores recebem a aprovação (e a solicitação) automaticamente */
   EMISSORES_VALE.forEach(function (m) { if (mapa[m] && mapa[m].permissoes.indexOf('aud_vale') < 0) mapa[m].permissoes.push('aud_vale'); });
   APROVADORES_VALE.forEach(function (m) { if (mapa[m]) ['vc_apr', 'vc_sol'].forEach(function (x) { if (mapa[m].permissoes.indexOf(x) < 0) mapa[m].permissoes.push(x); }); });
+  CONTADORES_SAC.forEach(function (m) { if (mapa[m] && mapa[m].permissoes.indexOf('aud_sct') < 0) mapa[m].permissoes.push('aud_sct'); });
   /* Leonardo Domiense Cabral (faturamento): lança as notas emitidas em Rotinas diárias */
   if (mapa['10000985'] && mapa['10000985'].permissoes.indexOf('aud_rot') < 0) mapa['10000985'].permissoes.push('aud_rot');
   return mapa;
@@ -1417,7 +1534,7 @@ function rotLer() {
   return o;
 }
 /** Rode uma vez no editor para criar todas as abas de histórico das rotinas. */
-function criarAbasRotinas() { Object.keys(ROTINAS).forEach(function (k) { abaRot(ROTINAS[k].aba, ROTINAS[k].cols); }); abaRot(ABA_ROT_LOG, COLS_ROT_LOG); abaRot(ABAS.solicit.nome, ABAS.solicit.colunas); abaRot(ABA_CHEP, COLS_CHEP); abaRot(ABAS.validade.nome, ABAS.validade.colunas); abaRot('Motoristas_Cadastro', ['Matricula', 'Nome', 'Tipo', 'Cadastrado_Por', 'Cadastrado_Em']); return 'Abas criadas.'; }
+function criarAbasRotinas() { Object.keys(ROTINAS).forEach(function (k) { abaRot(ROTINAS[k].aba, ROTINAS[k].cols); }); abaRot(ABA_ROT_LOG, COLS_ROT_LOG); abaRot(ABAS.solicit.nome, ABAS.solicit.colunas); abaRot(ABAS.box.nome, ABAS.box.colunas); abaRot(ABA_CHEP, COLS_CHEP); abaRot(ABAS.validade.nome, ABAS.validade.colunas); abaRot('Motoristas_Cadastro', ['Matricula', 'Nome', 'Tipo', 'Cadastrado_Por', 'Cadastrado_Em']); return 'Abas criadas.'; }
 
 /* ===================== Painéis compartilhados (cesta, faturamento, liberação, devoluções) ===================== */
 const PASTA_PAINEIS = 'Auditoria_Paineis';
