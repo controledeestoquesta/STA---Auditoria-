@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 97)
+ * Auditoria STA – Santa Therezinha (versão 98)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -605,7 +605,7 @@ function doPost(e) {
       ch.put(kk, String(q + 1), 120);
       const mat = String(dados.resp_mat || '').replace(/\D/g, '').slice(0, 12), nome = String(nomeDaMatricula(mat) || dados.resp_nome || '').trim().toUpperCase().slice(0, 80);
       if (!mat || !nome) return resposta({ ok: false, erro: 'Informe sua matrícula e seu nome.' });
-      const m = dados.missao || {}; m.Status = 'Planejada';
+      const m = dados.missao || {}; m.Status = 'Aguardando aprovação';
       const lk = LockService.getScriptLock(); lk.waitLock(30000);
       try { return resposta(misSalvar(m, { matricula: mat, nome: nome + ' · link' }, 'Link')); } finally { lk.releaseLock(); }
     } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
@@ -696,14 +696,14 @@ function doPost(e) {
       try { return resposta(rotSalvar(dados.rotina, dados.data, dados.linhas || [], dados.arquivo || '', sessao)); } finally { lkr.releaseLock(); }
     } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
   }
-  if (['mis_ler', 'mis_salvar', 'mis_excluir', 'mis_link', 'mis_link_novo'].indexOf(dados.acao) >= 0) {
+  if (['mis_ler', 'mis_salvar', 'mis_excluir', 'mis_link', 'mis_link_novo', 'mis_status'].indexOf(dados.acao) >= 0) {
     const pm = function (x) { return sessao.permissoes.indexOf(x) >= 0; };
-    if (!(pm('aud_adm') || pm('aud_mis') || pm('ce_gest') || GESTORES_APP.indexOf(String(sessao.matricula)) >= 0)) return resposta({ ok: false, erro: 'Sem permissão de Missões Logísticas (aud_mis).' });
+    if (!(pm('aud_adm') || pm('aud_mis') || pm('ce_gest') || GESTORES_APP.indexOf(String(sessao.matricula)) >= 0 || APROVADORES_MIS.indexOf(String(sessao.matricula)) >= 0)) return resposta({ ok: false, erro: 'Sem permissão de Missões Logísticas (aud_mis).' });
     try {
       if (dados.acao === 'mis_ler') return resposta(Object.assign({ ok: true }, lerAba(abrirPlanilha(), ABA_MIS, COLS_MIS)));
       if (dados.acao === 'mis_link' || dados.acao === 'mis_link_novo') return resposta({ ok: true, k: misLinkChave(dados.acao === 'mis_link_novo') });
       const lkm = LockService.getScriptLock(); lkm.waitLock(30000);
-      try { return resposta(dados.acao === 'mis_salvar' ? misSalvar(dados.missao || {}, sessao) : misExcluir(String(dados.id || ''), sessao)); } finally { lkm.releaseLock(); }
+      try { return resposta(dados.acao === 'mis_salvar' ? misSalvar(dados.missao || {}, sessao) : dados.acao === 'mis_status' ? misStatus(String(dados.id || ''), String(dados.status || ''), String(dados.obs || ''), sessao) : misExcluir(String(dados.id || ''), sessao)); } finally { lkm.releaseLock(); }
     } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
   }
   if (dados.acao === 'alerta_gestao' || dados.acao === 'alerta_gestao_listar') {
@@ -872,7 +872,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 97, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 98, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }
@@ -963,6 +963,7 @@ function lerPermissoes() {
   /* Central de Vales: aprovadores recebem a aprovação (e a solicitação) automaticamente */
   EMISSORES_VALE.forEach(function (m) { if (mapa[m] && mapa[m].permissoes.indexOf('aud_vale') < 0) mapa[m].permissoes.push('aud_vale'); });
   APROVADORES_VALE.forEach(function (m) { if (mapa[m]) ['vc_apr', 'vc_sol'].forEach(function (x) { if (mapa[m].permissoes.indexOf(x) < 0) mapa[m].permissoes.push(x); }); });
+  APROVADORES_MIS.forEach(function (m) { if (mapa[m] && mapa[m].permissoes.indexOf('aud_mis') < 0) mapa[m].permissoes.push('aud_mis'); });
   CONTADORES_SAC.forEach(function (m) { if (mapa[m] && mapa[m].permissoes.indexOf('aud_sct') < 0) mapa[m].permissoes.push('aud_sct'); });
   /* Leonardo Domiense Cabral (faturamento): lança as notas emitidas em Rotinas diárias */
   if (mapa['10000985'] && mapa['10000985'].permissoes.indexOf('aud_rot') < 0) mapa['10000985'].permissoes.push('aud_rot');
@@ -1470,8 +1471,12 @@ function abaRot(nome, cols) {
   return { sh: sh, cab: cab };
 }
 /* ===================== Missões Logísticas ===================== */
-const ABA_MIS = 'Missoes_Logisticas', COLS_MIS = ['ID_Missao', 'Data', 'Missao', 'Setor', 'Descricao', 'Valor_Padrao', 'Status', 'Qtd_Participantes', 'Valor_Total', 'Participantes_JSON', 'Criado_Por', 'Criado_Em', 'Atualizado_Por', 'Atualizado_Em', 'Origem'];
+const ABA_MIS = 'Missoes_Logisticas', COLS_MIS = ['ID_Missao', 'Data', 'Missao', 'Setor', 'Descricao', 'Valor_Padrao', 'Status', 'Qtd_Participantes', 'Valor_Total', 'Participantes_JSON', 'Criado_Por', 'Criado_Em', 'Atualizado_Por', 'Atualizado_Em', 'Origem', 'Aprovado_Por', 'Aprovado_Em', 'Obs_Aprovacao'];
 const ABA_MISP = 'Missoes_Participantes', COLS_MISP = ['ID_Missao', 'Data', 'Missao', 'Setor', 'Status', 'Matricula', 'Nome', 'Funcao', 'Valor', 'Atualizado_Em'];
+/* aprovadores das missões: Amaury Kairo (sub gerente), Alexandre Gomes de Alencar (gerente), Mateus Cardoso Pereira e Wagner Fernandes da Silva Almeida */
+const APROVADORES_MIS = ['10002467', '10002081', '10002001', '10002848', '10002939'];
+const STATUS_MIS = ['Aguardando aprovação', 'Aprovada', 'Reprovada', 'Realizada', 'Paga', 'Cancelada'];
+function misAprovador(sessao) { return APROVADORES_MIS.indexOf(String(sessao.matricula)) >= 0 || (sessao.permissoes || []).indexOf('aud_adm') >= 0; }
 const SETORES_MIS = ['Controle de Estoque', 'Adega', 'Recebimento', 'Separação', 'Reposição'];
 /** Grava (ou regrava pelo ID) uma missão e reescreve as linhas dos participantes dela. */
 function misSalvar(m, sessao, origem) {
@@ -1482,15 +1487,25 @@ function misSalvar(m, sessao, origem) {
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(m.Data || ''))) throw new Error('Data inválida.');
   const num = function (v) { const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n >= 0 && n < 1e6 ? Math.round(n * 100) / 100 : 0; };
   const P = (Array.isArray(m.participantes) ? m.participantes : []).slice(0, 300).map(function (p) { return { mat: String(p.mat || '').slice(0, 20), nome: String(p.nome || '').slice(0, 120), fun: String(p.fun || '').slice(0, 80), v: num(p.v) }; }).filter(function (p) { return p.mat || p.nome; });
-  const st = ['Planejada', 'Realizada', 'Paga', 'Cancelada'].indexOf(m.Status) >= 0 ? m.Status : 'Planejada';
   const quando = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss'), por = (sessao.nome || nomeDaMatricula(sessao.matricula) || '') + ' (' + sessao.matricula + ')';
   const A = abaRot(ABA_MIS, COLS_MIS), sh = A.sh, cab = A.cab, n = sh.getLastRow(), iI = cab.indexOf('ID_Missao');
   const ids = n >= 2 ? sh.getRange(2, iI + 1, n - 1, 1).getDisplayValues().map(function (l) { return l[0]; }) : [], k = ids.indexOf(id);
-  const ant = k >= 0 ? sh.getRange(k + 2, 1, 1, cab.length).getDisplayValues()[0] : null;
+  const ant = k >= 0 ? sh.getRange(k + 2, 1, 1, cab.length).getDisplayValues()[0] : null, A0 = function (c) { return ant ? String(ant[cab.indexOf(c)] || '') : ''; };
+  /* status: missão nova (portal ou link) entra aguardando aprovação; aprovar, reprovar e pagar só os aprovadores */
+  const apr = origem !== 'Link' && misAprovador(sessao), stAnt = A0('Status') === 'Planejada' ? 'Aguardando aprovação' : A0('Status');
+  let st = STATUS_MIS.indexOf(m.Status) >= 0 ? m.Status : (m.Status === 'Planejada' ? 'Aguardando aprovação' : (stAnt || 'Aguardando aprovação'));
+  if (!ant && !apr) st = 'Aguardando aprovação';
+  if (!apr && st !== stAnt && ['Aprovada', 'Reprovada', 'Paga'].indexOf(st) >= 0) throw new Error('Só os aprovadores (sub gerente, gerente, Mateus e Wagner) podem marcar a missão como ' + st + '.');
+  if (!apr && st === 'Realizada' && st !== stAnt && stAnt !== 'Aprovada') throw new Error('A missão precisa ser aprovada antes de ser marcada como realizada.');
+  if (!apr && ant && st === stAnt && ['Aprovada', 'Reprovada'].indexOf(st) >= 0 && (A0('Participantes_JSON') !== JSON.stringify(P) || A0('Data') !== String(m.Data))) st = 'Aguardando aprovação';
+  const decidiu = apr && st !== stAnt && ['Aprovada', 'Reprovada'].indexOf(st) >= 0;
+  if (decidiu && st === 'Reprovada' && !String(m.Obs_Aprovacao || '').trim()) throw new Error('Informe o motivo da reprovação.');
   const o = { ID_Missao: id, Data: m.Data, Missao: nome, Setor: m.Setor, Descricao: String(m.Descricao || '').slice(0, 500), Valor_Padrao: num(m.Valor_Padrao), Status: st, Qtd_Participantes: P.length,
     Valor_Total: Math.round(P.reduce(function (s, p) { return s + p.v; }, 0) * 100) / 100, Participantes_JSON: JSON.stringify(P),
     Criado_Por: ant ? ant[cab.indexOf('Criado_Por')] : por, Criado_Em: ant ? ant[cab.indexOf('Criado_Em')] : quando, Atualizado_Por: por, Atualizado_Em: quando,
-    Origem: ant ? (ant[cab.indexOf('Origem')] || 'Portal') : (origem || 'Portal') };
+    Origem: ant ? (ant[cab.indexOf('Origem')] || 'Portal') : (origem || 'Portal'),
+    Aprovado_Por: decidiu ? por : (st === 'Aguardando aprovação' ? '' : A0('Aprovado_Por')), Aprovado_Em: decidiu ? quando : (st === 'Aguardando aprovação' ? '' : A0('Aprovado_Em')),
+    Obs_Aprovacao: decidiu ? String(m.Obs_Aprovacao || '').slice(0, 300) : (st === 'Aguardando aprovação' ? '' : A0('Obs_Aprovacao')) };
   if (origem === 'Link' && ant) throw new Error('Esta missão já foi enviada.');
   const linha = [cab.map(function (c) { return o[c] == null ? '' : String(o[c]); })];
   if (k >= 0) sh.getRange(k + 2, 1, 1, cab.length).setNumberFormat('@').setValues(linha); else sh.getRange(n + 1, 1, 1, cab.length).setNumberFormat('@').setValues(linha);
@@ -1509,6 +1524,14 @@ function misParticipantes(id, novas) {
   const A = abaRot(ABA_MISP, COLS_MISP), sh = A.sh, cab = A.cab, n = sh.getLastRow(), iI = cab.indexOf('ID_Missao');
   if (n >= 2) { const v = sh.getRange(2, iI + 1, n - 1, 1).getDisplayValues(); for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === id) sh.deleteRow(i + 2); }
   if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, cab.length).setNumberFormat('@').setValues(novas.map(function (o) { return cab.map(function (c) { return o[c] == null ? '' : String(o[c]); }); }));
+}
+/** Muda só o status (aprovar, reprovar, realizada, paga, cancelada…) mantendo a equipe e os valores. */
+function misStatus(id, status, obs, sessao) {
+  const t = lerAba(abrirPlanilha(), ABA_MIS, COLS_MIS), iI = t.colunas.indexOf('ID_Missao'), l = t.registros.filter(function (r) { return String(r[iI]) === id; })[0];
+  if (!l) throw new Error('Missão não encontrada.');
+  const r = {}; t.colunas.forEach(function (c, i) { r[c] = l[i]; });
+  let P = []; try { P = JSON.parse(r.Participantes_JSON || '[]'); } catch (e) { }
+  return misSalvar({ ID_Missao: id, Data: r.Data, Missao: r.Missao, Setor: r.Setor, Descricao: r.Descricao, Valor_Padrao: r.Valor_Padrao, Status: status, Obs_Aprovacao: obs, participantes: P }, sessao);
 }
 function misExcluir(id, sessao) {
   const A = abaRot(ABA_MIS, COLS_MIS), sh = A.sh, cab = A.cab, n = sh.getLastRow(); if (n < 2) return { ok: true };
