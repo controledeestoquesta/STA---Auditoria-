@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 93)
+ * Auditoria STA – Santa Therezinha (versão 94)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -597,7 +597,7 @@ function doPost(e) {
     catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
     finally { lkp.releaseLock(); }
   }
-  if (['com_ler', 'com_salvar', 'cha_ler', 'cha_salvar', 'cl_ler', 'cl_salvar', 'cl_excluir'].indexOf(dados.acao) >= 0) {
+  if (['com_ler', 'com_salvar', 'com_aj', 'cha_ler', 'cha_salvar', 'cl_ler', 'cl_salvar', 'cl_excluir'].indexOf(dados.acao) >= 0) {
     const pode = function (x) { return sessao.permissoes.indexOf('aud_adm') >= 0 || sessao.permissoes.indexOf(x) >= 0; };
     const ehCom = dados.acao.indexOf('com_') === 0 || dados.acao.indexOf('cl_') === 0;
     if (ehCom ? !(pode('aud_com') || pode('ce_gest')) : !(pode('aud_cha') || pode('aud_com') || pode('ce_gest'))) return resposta({ ok: false, erro: ehCom ? 'Sem permissão de comissão (aud_com).' : 'Sem permissão de chamada (aud_cha).' });
@@ -605,6 +605,7 @@ function doPost(e) {
     try {
       if (dados.acao === 'com_ler') return resposta(comLer(dados.chaves || []));
       if (dados.acao === 'com_salvar') return resposta(comSalvar(dados.chave, dados.valor, sessao));
+      if (dados.acao === 'com_aj') return resposta(comAjSalvar(dados.mes, dados.mat, dados.item, sessao));
       if (dados.acao === 'cl_ler') return resposta(Object.assign({ ok: true }, lerAba(abrirPlanilha(), ABA_LANC, CAMPOS_LANC)));
       if (dados.acao === 'cl_salvar') return resposta(lancSalvar(dados.registros || [], sessao));
       if (dados.acao === 'cl_excluir') return resposta(lancExcluir(dados.ids || []));
@@ -734,7 +735,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 93, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 94, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }
@@ -1111,6 +1112,21 @@ function comSalvar(chave, valor, sessao) {
   const linha = [[String(chave), json, quando, por]];
   if (i >= 0) sh.getRange(i + 2, 1, 1, 4).setValues(linha); else sh.getRange(n + 1, 1, 1, 4).setValues(linha);
   return { ok: true, chave: chave, em: quando };
+}
+/** Ajuste de comissão (desconto / valor final manual) de UM colaborador num mês: mescla na chave 'ajustes'
+ *  sem sobrescrever o que outro gestor salvou ao mesmo tempo. Devolve todos os ajustes atualizados. */
+function comAjSalvar(mes, mat, item, sessao) {
+  if (GESTORES_APP.indexOf(String(sessao.matricula)) < 0 && sessao.permissoes.indexOf('aud_adm') < 0) throw new Error('Somente os gestores podem ajustar a comissão.');
+  mes = String(mes || ''); mat = String(mat || '').trim();
+  if (!/^\d{4}-\d{2}$/.test(mes) || !mat || mat.length > 20) throw new Error('Ajuste inválido.');
+  const aj = comLer(['ajustes']).valores.ajustes || {}, M = aj[mes] = aj[mes] || {};
+  const quando = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss'), por = (sessao.nome || nomeDaMatricula(sessao.matricula) || '') + ' (' + sessao.matricula + ')';
+  const num = function (v) { if (v == null || v === '') return null; const n = Number(v); return isFinite(n) ? Math.round(n * 100) / 100 : null; };
+  const x = item ? { desconto: num(item.desconto) || 0, final: num(item.final), obs: String(item.obs || '').slice(0, 300), por: por, em: quando } : null;
+  if (!x || (!x.desconto && x.final == null && !x.obs)) delete M[mat]; else M[mat] = x;
+  if (!Object.keys(M).length) delete aj[mes];
+  comSalvar('ajustes', aj, sessao);
+  return { ok: true, ajustes: aj, em: quando };
 }
 function abaLanc() {
   const ss = abrirPlanilha();

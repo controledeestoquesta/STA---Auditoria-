@@ -2629,7 +2629,7 @@ function cmPainel(R){const ativos=R.rows.filter(o=>o.total||o.final||o.bonus),pr
       '<td class="num"><b>'+ceBRL(o.total+o.auto)+'</b></td><td class="num">'+(o.bonus?'<span class="cm-pos-v" title="'+ceBDet(o.bdet)+'">+ '+ceBRL(o.bonus)+'</span>':'<span class="cm-z">—</span>')+'</td>'+
       '<td class="num">'+(o.desc?'<span class="cm-neg-v">− '+ceBRL(o.desc)+'</span><span class="sub">'+o.err+' erro(s)</span>':'<span class="cm-z">—</span>')+'</td><td class="num">'+(o.rot?'<span class="cm-neg-v" title="'+esc(o.rotDet.map(p=>ceBr(p.data)+" "+p.txt).join(" | "))+'">− '+ceBRL(o.rot)+'</span><span class="sub">'+o.rotDet.length+' ocorrência(s)</span>':'<span class="cm-z">—</span>')+'</td>'+
       '<td class="num">'+(o.ajDesc?'<span class="cm-neg-v" title="'+esc(o.ajObs)+'">− '+ceBRL(o.ajDesc)+'</span>':'<span class="cm-z">—</span>')+'</td>'+
-      '<td class="num cm-fin"><b>'+ceBRL(o.final)+'</b>'+(o.override!=null?'<span class="cm-tag">valor manual</span>':'')+(o.fer?'<span class="cm-tag fe" title="'+esc('Férias na chamada: '+o.fer.dias+' dia(s) no período · '+(o.fer.regra==="mes"?'sem comissão no mês de férias':'sem comissão nos dias de férias')+' · retirado '+ceBRL(o.fer.todo?o.fer.antes:o.fer.v))+'">férias · '+(o.fer.todo?'sem comissão':'−'+ceBRL(o.fer.v))+'</span>':'')+'</td>'+(priv?'<td class="num"><button type="button" class="btn sm" data-aj="'+esc(o.mat)+'">Ajustar</button></td>':'')+'</tr>').join("")+
+      '<td class="num cm-fin"><b>'+ceBRL(o.final)+'</b>'+(o.override!=null||o.ajDesc?'<span class="cm-tag" title="'+esc('Ajustado por '+(o.ajPor||'—')+(o.ajEm?' em '+o.ajEm:'')+(o.ajObs?' · '+o.ajObs:''))+'">'+(o.override!=null?'valor manual':'ajuste')+(o.ajPor?' · '+esc(String(o.ajPor).replace(/\s*\(\d+\)$/,'').split(' ')[0]):'')+'</span>':'')+(o.fer?'<span class="cm-tag fe" title="'+esc('Férias na chamada: '+o.fer.dias+' dia(s) no período · '+(o.fer.regra==="mes"?'sem comissão no mês de férias':'sem comissão nos dias de férias')+' · retirado '+ceBRL(o.fer.todo?o.fer.antes:o.fer.v))+'">férias · '+(o.fer.todo?'sem comissão':'−'+ceBRL(o.fer.v))+'</span>':'')+'</td>'+(priv?'<td class="num"><button type="button" class="btn sm" data-aj="'+esc(o.mat)+'">Ajustar</button></td>':'')+'</tr>').join("")+
     '</tbody><tfoot><tr><td></td><td colspan="2">Total geral</td><td class="num">'+ceBRL(R.total)+'</td><td class="num">'+ceBRL(R.bonus)+'</td><td class="num">'+ceBRL(R.desc)+'</td><td class="num">'+ceBRL(R.rot)+'</td><td class="num">'+ceBRL(R.ajDesc)+'</td><td class="num">'+ceBRL(R.liq)+'</td>'+(priv?'<td></td>':'')+'</tr></tfoot></table></div></div>';
   return h;}
 /* ===== impressão para o gestor (comissão e descontos) ===== */
@@ -3788,7 +3788,7 @@ function ceResumo(){const R=ceResumoBase(),Au={},Pn=rotPenal(CE.cDe,CE.cAte),AJ=
   const garante=m=>{if(byMat[m])return byMat[m];const f=ceFunc(m);const o={mat:m,n:0,total:0,f,nome:f?f.nome:ceNomeMat(m),pc:pc[m]||{presente:0,falta:0},err:0,desc:0,bonus:0,bdet:{v:0}};R.rows.push(o);byMat[m]=o;return o;};
   Object.keys(Au).forEach(garante);Pn.forEach(p=>garante(p.mat));Object.keys(AJ).forEach(garante);
   R.rows.forEach(o=>{const a=Au[o.mat]||{v:0,det:[]},ps=Pn.filter(p=>p.mat===o.mat),aj=AJ[o.mat]||{};
-    o.auto=a.v;o.autoDet=a.det;o.rot=ps.reduce((s,p)=>s+p.v,0);o.rotDet=ps;o.ajDesc=+aj.desconto||0;o.ajObs=aj.obs||"";
+    o.auto=a.v;o.autoDet=a.det;o.rot=ps.reduce((s,p)=>s+p.v,0);o.rotDet=ps;o.ajDesc=+aj.desconto||0;o.ajObs=aj.obs||"";o.ajPor=aj.por||"";o.ajEm=aj.em||"";
     o.liq=o.total+o.auto+o.bonus-o.desc-o.rot-o.ajDesc;o.override=aj.final!=null&&aj.final!==""?+aj.final:null;o.final=o.override!=null?o.override:Math.max(0,o.liq);});
   /* férias na chamada: sem comissão no mês de férias (ou só nos dias de férias, conforme a regra) */
   {const FR=rotCfg().feriasRegra||"mes";if(FR!=="nao"){const fe={};(CE.cha||[]).forEach(r=>{if(CE_LAB2K[r.Status]!=="ferias")return;const d=ceIso(r.Data);if(d)(fe[r.Matricula]=fe[r.Matricula]||new Set()).add(d);});
@@ -3804,8 +3804,22 @@ function ceAjustar(mat){if(!rotPriv()){toast("Somente 10002939 e 10002001 podem 
   const d=prompt("Desconto manual para "+ceNomeMat(mat)+" em "+ceMesNome(k)+" (R$, use negativo para devolver):",a.desconto!=null?String(a.desconto).replace(".",","):"0");if(d==null)return;
   const f=prompt("Valor final manual (deixe vazio para usar o cálculo automático):",a.final!=null?String(a.final).replace(".",","):"");if(f==null)return;
   const o=prompt("Motivo do ajuste (opcional):",a.obs||"");if(o==null)return;
-  M[mat]={desconto:ceParse(d),final:String(f).trim()===""?null:ceParse(f),obs:o.trim(),por:(nomeAud()||"")+" ("+auditor+")",em:fmtDT(new Date())};if(!M[mat].desconto&&M[mat].final==null&&!M[mat].obs)delete M[mat];
-  ppPost({acao:"com_salvar",chave:"ajustes",valor:CE.aj}).then(()=>{toast("Ajuste salvo.");ceRender();}).catch(e=>toast(e.message));}
+  const item={desconto:ceParse(d),final:String(f).trim()===""?null:ceParse(f),obs:o.trim(),por:(nomeAud()||"")+" ("+auditor+")",em:fmtDT(new Date())};
+  ceAjGravar(k,mat,item).then(()=>{toast("Ajuste salvo – já aparece para os outros gestores.");ceRender();}).catch(e=>toast(e.message));}
+/* grava o ajuste de um colaborador mesclando no servidor (não apaga o que o outro gestor salvou); servidor antigo: lê, mescla e grava */
+async function ceAjGravar(k,mat,item){const vazio=!item||(!item.desconto&&item.final==null&&!item.obs);
+  try{const j=await ppPost({acao:"com_aj",mes:k,mat,item:vazio?null:item});if(j&&j.ajustes){CE.aj=j.ajustes;CE.ajSig=JSON.stringify(CE.aj);return;}}
+  catch(e){if(!/desconhecid|inv[aá]lid[ao] a[cç][aã]o|n[aã]o reconhecid|acao/i.test(e.message||""))throw e;}
+  const a=await ppPost({acao:"com_ler",chaves:["ajustes"]});const aj=(a.valores&&a.valores.ajustes)||{},M=aj[k]=aj[k]||{};if(vazio)delete M[mat];else M[mat]=item;
+  await ppPost({acao:"com_salvar",chave:"ajustes",valor:aj});CE.aj=aj;CE.ajSig=JSON.stringify(aj);}
+/* ajustes ao vivo: o que um gestor altera aparece para quem tem permissão de comissão sem recarregar */
+async function ceAjAtualizar(){if(CE.ajBusy||!ceCom()||!CE.lanc||document.hidden)return;const v=$("v-com");if(!v||v.hidden)return;CE.ajBusy=true;
+  try{const a=await ppPost({acao:"com_ler",chaves:["ajustes"]}),aj=(a.valores&&a.valores.ajustes)||{},sig=JSON.stringify(aj);
+    if(CE.ajSig!=null&&sig!==CE.ajSig){const k=CE.cAte.slice(0,7),ant=(CE.aj||{})[k]||{},nov=aj[k]||{},mud=[...new Set([...Object.keys(ant),...Object.keys(nov)])].filter(m=>JSON.stringify(ant[m])!==JSON.stringify(nov[m]));
+      CE.aj=aj;CE.ajSig=sig;const ae=document.activeElement;if(!(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&$("com")&&$("com").contains(ae)))ceRender();
+      if(mud.length){const x=nov[mud[0]];toast("Comissão atualizada"+(x&&x.por?" por "+String(x.por).replace(/\s*\(\d+\)$/,""):"")+": "+mud.map(m=>ceNomeMat(m).split(" ")[0]).join(", ")+".");}}
+    else{CE.aj=aj;CE.ajSig=sig;}}catch(e){}CE.ajBusy=false;}
+setInterval(ceAjAtualizar,30000);window.addEventListener("focus",()=>setTimeout(ceAjAtualizar,300));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(ceAjAtualizar,300);});
 function ceRotTab(){const C=rotCfg(),Pn=rotPenal(CE.cDe,CE.cAte),log=rotTab("log"),pode=rotPriv()||ehAdm();
   const tot=Pn.reduce((s,p)=>s+p.v,0),por={};Pn.forEach(p=>{const x=por[p.tipo]=por[p.tipo]||{n:0,v:0};x.n++;x.v+=p.v;});
   const os51Q={},fatQ={};rotTab("os51").forEach(r=>{os51Q[ceIso(r.Data_Importacao)]=ceParse(r.Quantidade);});rotTab("fat").forEach(r=>{fatQ[ceIso(r.Data_Importacao)]=ceParse(r.Quantidade_Notas);});const dias=rotDias(CE.cDe,[CE.cAte,todayISO()].sort()[0]).slice(-21),feito={};log.forEach(r=>{feito[r.Rotina+"|"+ceIso(r.Data_Importacao)]=r;});
@@ -3833,7 +3847,7 @@ function ceRotTab(){const C=rotCfg(),Pn=rotPenal(CE.cDe,CE.cAte),log=rotTab("log
       [["vFalta","Sem importação (R$/dia)"],["vCad","Cadastro sem importação (R$/dia)"],["v1707","1707 item 48h+ (R$)"],["v8597","8597 bônus 72h+ (R$)"],["vOS51","O.S. 51 por lançamento (R$)"],["vFatFalta","Faturamento sem lançamento (R$/dia)"],["vPctPro","Procura – % do valor evitado (ex.: 0,5)"]].map(([k,l])=>'<label class="ce-fld"><span>'+l+'</span><input data-rc="'+k+'" inputmode="decimal" value="'+String(C[k]).replace(".",",")+'"></label>').join("")+
       '<label class="ce-fld"><span>Férias na chamada</span><select data-rc="feriasRegra">'+[["mes","Sem comissão no mês das férias"],["dias","Sem comissão só nos dias de férias"],["nao","Não descontar férias"]].map(([v,l])=>'<option value="'+v+'"'+((C.feriasRegra||"mes")===v?' selected':'')+'>'+l+'</option>').join("")+'</select></label>'+
       '<label class="ce-fld"><span>Cobrar dias sem importação a partir de</span><input type="date" data-rc="inicio" value="'+esc(C.inicio||"")+'"></label></div><button type="button" class="btn" data-ce="rcSave" style="margin-top:12px">Salvar regras</button></div>':'');}
-async function ceRotCarregar(){if(!ceCom())return;try{const [r,a]=await Promise.all([ppPost({acao:"rot_ler"}),ppPost({acao:"com_ler",chaves:["ajustes"]})]);CE.rot=r;CE.aj=(a.valores&&a.valores.ajustes)||{};}catch(e){CE.rot=CE.rot||null;}}
+async function ceRotCarregar(){if(!ceCom())return;try{const [r,a]=await Promise.all([ppPost({acao:"rot_ler"}),ppPost({acao:"com_ler",chaves:["ajustes"]})]);CE.rot=r;CE.aj=(a.valores&&a.valores.ajustes)||{};CE.ajSig=JSON.stringify(CE.aj);}catch(e){CE.rot=CE.rot||null;}}
 
 // ===== Comissão: importar lançamentos de quantidades por planilha =====
 async function ceImportarLanc(f){try{const A=await rotLivro(f);const hi=A.findIndex(r=>r.some(c=>/matr/i.test(c))&&r.some(c=>/ativ/i.test(c)));if(hi<0)throw new Error("Use as colunas: Data, Matrícula, Atividade, Quantidade.");
@@ -4497,7 +4511,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","aero","procura"]],["Solicitações internas",["adega","sac","pp","vales","cvl","sol"]],["Controle de Estoque",["rot","lib","curva","curvaa","shl"]],["Transportes",["rtz","pcg"]],["Inventário",["inv"]],["Cesta básica",["cesta"]],["Setores",["dev"]],["Gestão Controle de Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros","painel"]],["Informação",["inicio","noticias"]],["Sistema",["bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v227</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v228</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -4585,7 +4599,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v227</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v228</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
