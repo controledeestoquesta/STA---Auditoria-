@@ -2681,7 +2681,7 @@ function ceRelDesc(){const E=ceErros(CE.cDe,CE.cAte),V=CE.cfg.valores,L=Object.v
 // ---- render comissão ----
 function ceComHTML(){if(!ceCom())return "";if(!CE.cfg)return ceTopo()+(CE.busy?"":'<button type="button" class="btn" data-ce="reload">Carregar</button>');
   const tabs=[["painel","Painel"],["lancar","Lançar quantidades"],["atrib","Atividades e valores"],["desc","Descontos (auditorias)"],["rot","Rotinas"]];
-  let h=ceTopo()+'<div class="ce-acts"><button type="button" class="save" data-ce="printCom" style="max-width:300px;margin:0">Imprimir para o gestor</button>'+(CE.cTab==="desc"?'<button type="button" class="btn" data-ce="printDesc">Imprimir descontos</button>':'')+'<button type="button" class="btn" data-ce="reload">Atualizar</button></div>'+ceSub(tabs,CE.cTab,"cct");
+  let h=ceTopo()+'<div class="ce-acts"><button type="button" class="save" data-ce="printCom" style="max-width:300px;margin:0">Imprimir para o gestor</button><button type="button" class="btn" data-ce="xlsCom" title="Comissão, descontos e ocorrências das rotinas do período">Exportar Excel</button>'+(CE.cTab==="desc"?'<button type="button" class="btn" data-ce="printDesc">Imprimir descontos</button>':'')+'<button type="button" class="btn" data-ce="reload">Atualizar</button></div>'+ceSub(tabs,CE.cTab,"cct");
   const per='<div class="ce-filters"><label class="ce-fld"><span>De</span><input type="date" id="ce-cde" value="'+CE.cDe+'"></label><label class="ce-fld"><span>Até</span><input type="date" id="ce-cate" value="'+CE.cAte+'"></label>'+(CE.cTab==="lancar"?'<label class="ce-fld grow"><span>Buscar lançamento</span><input type="search" id="ce-lq" value="'+esc(CE.lq)+'" placeholder="Nome, matrícula ou atividade"></label>':'')+'</div>';
   const atrs=CE.cfg.atividades.filter(a=>a.ativo!==false).sort((a,b)=>(a.ordem==null?999:a.ordem)-(b.ordem==null?999:b.ordem));
   if(CE.cTab==="painel")h+=per+cmPainel(ceResumo());
@@ -2747,6 +2747,7 @@ function ceBind(){const on=(sel,ev,fn)=>document.querySelectorAll(sel).forEach(e
   on('[data-ce="eqSave"]',"onclick",async()=>{if(await ceSalvarCfg("Equipe salva na planilha."))ceRender();});
   // comissão
   on('[data-ce="printCom"]',"onclick",()=>cePrint(ceRelCom(),"Comissao_"+CE.cDe+"_a_"+CE.cAte,"Relatório de comissão"));
+  on('[data-ce="xlsCom"]',"onclick",()=>ceComExcel());
   on('[data-ce="printDesc"]',"onclick",()=>cePrint(ceRelDesc(),"Descontos_"+CE.cDe+"_a_"+CE.cAte,"Descontos por erros de auditoria"));
   const qdata=$("ce-qdata");if(qdata)qdata.onchange=e=>CE.qd.data=e.target.value;const qm=$("ce-qmat");if(qm)qm.onchange=e=>CE.qd.mat=e.target.value;const qo=$("ce-qobs");if(qo)qo.oninput=e=>CE.qd.obs=e.target.value;
   on(".ce-qin","oninput",e=>{const id=e.target.dataset.qd;CE.qd.q[id]=e.target.value;const atrs=CE.cfg.atividades,a=atrs.find(x=>x.id===id),v=ceParse(e.target.value);$("ce-qs-"+id).textContent=v?ceBRL(ceMul(v,a.valor)):"—";
@@ -3161,6 +3162,31 @@ function proExportar(L,periodo){const B=proBloq(L);if(!B.det.length){toast("Nenh
   openDoc({html,multi:false,land:true,name:"Bloqueio_Procura_"+todayISO()+".pdf",title:"Lista de bloqueio – Procura",short:"Lista de bloqueio – "+B.itens.length+" itens, "+un+" un, "+BRL.format(tot),
     text:["*LISTA DE BLOQUEIO – PROCURA*",periodo,...B.itens.slice(0,40).map(x=>x.cod+" – "+x.desc+": bloquear "+x.f+" un (pedido "+x.ped+", encontrado "+x.enc+")"),"*Total: "+un+" un · "+BRL.format(tot)+"*"].join("\n")});
   setTimeout(()=>{const bar=document.querySelector("#print .pv-bar");if(bar&&!bar.querySelector(".pv-xls")){const b=document.createElement("button");b.type="button";b.className="pv-xls";b.textContent="Baixar Excel";b.onclick=()=>proExcel(B,periodo);bar.appendChild(b);}},60);}
+/* comissão em Excel: código, colaborador, subsetor, composição da comissão, descontos e valor final (+ abas de descontos) */
+async function ceComExcel(){try{if(!window.XLSX)await loadScript(XLSX_URL_LOCAL());const R=ceResumo(),L=R.rows.filter(o=>o.final||o.total||o.bonus||o.desc||o.rot||o.ajDesc);
+    const E=ceErros(CE.cDe,CE.cAte),V=CE.cfg.valores,Pn=rotPenal(CE.cDe,CE.cAte),r2=v=>Math.round((+v||0)*100)/100,cod=m=>isNaN(+m)||m===""?String(m||""):+m,BR='"R$" #,##0.00;[Red]-"R$" #,##0.00';
+    if(!L.length&&!Object.keys(E).length&&!Pn.length){toast("Nenhuma comissão ou desconto no período.");return;}
+    const money=(ws,cols,n0,n1)=>{for(let r=n0;r<=n1;r++)cols.forEach(c=>{const x=ws[c+r];if(x&&typeof x.v==="number")x.z=BR;});};
+    const per="Período: "+ceBr(CE.cDe)+" a "+ceBr(CE.cAte)+" · gerado em "+fmtDT(new Date());
+    /* 1) comissão */
+    const H1=["Código","Colaborador","Subsetor","Comissão","Bônus auditoria","Desc. auditorias","Desc. rotinas","Ajuste (desconto)","Total de descontos","Valor final da comissão","Observação"];
+    const a1=[["Comissão – "+CE_SETOR],[per],[],H1].concat(L.map(o=>[cod(o.mat),o.nome,(o.f&&o.f.subsetor)||"",r2(o.total+o.auto),r2(o.bonus),-r2(o.desc),-r2(o.rot),-r2(o.ajDesc),-r2(o.desc+o.rot+o.ajDesc),r2(o.final),[o.fer?"férias na chamada"+(o.fer.todo?" (sem comissão no mês)":" (−"+BRL.format(o.fer.v)+")"):"",o.override!=null?"valor final definido manualmente":"",o.ajObs?"ajuste: "+o.ajObs:""].filter(Boolean).join(" · ")]));
+    a1.push(["","Total geral","",r2(R.total),r2(R.bonus),-r2(R.desc),-r2(R.rot),-r2(R.ajDesc),-r2(R.desc+R.rot+R.ajDesc),r2(R.liq),""]);
+    const w1=XLSX.utils.aoa_to_sheet(a1);w1["!cols"]=[{wch:12},{wch:40},{wch:22},{wch:14},{wch:15},{wch:16},{wch:14},{wch:16},{wch:17},{wch:22},{wch:46}];w1["!autofilter"]={ref:"A4:K"+(L.length+4)};w1["!merges"]=[{s:{r:0,c:0},e:{r:0,c:10}},{s:{r:1,c:0},e:{r:1,c:10}}];money(w1,["D","E","F","G","H","I","J"],5,a1.length);
+    /* 2) descontos por colaborador e tipo */
+    const NOME={conf_carga:"Conferência – auditoria de cargas",sac_falta:"SAC falta",sac_sobra:"SAC sobra",rep_rua:"Repositor – ruas",rep_ret:"Repositor – retorno",oper_aero:"Operador – aéreo",aud_sem_foto:"Contagem de ruas sem foto"},a2=[["Descontos por colaborador"],[per],[],["Código","Colaborador","Origem","Tipo","Qtd.","Valor do desconto","Regra"]];
+    const base=V.conf_aud_base!=null&&V.conf_aud_base!==""?+V.conf_aud_base:10;
+    Object.values(E).sort((x,y)=>y.desc-x.desc).forEach(x=>Object.keys(x.n).forEach(t=>{if(!x.n[t])return;const v=t==="conf_carga"?(x.pc||0):x.n[t]*(+V[t]||0);a2.push([cod(x.mat),x.nome||"",'Auditoria',NOME[t]||t,x.n[t],-r2(v),t==="conf_carga"?BRL.format(base)+" no 1º erro do mês, dobrando a cada novo erro":BRL.format(+V[t]||0)+" por erro"]);}));
+    const rp={};Pn.forEach(p=>{const k=p.mat+"|"+p.tipo,x=rp[k]=rp[k]||{mat:p.mat,tipo:p.tipo,n:0,v:0};x.n++;x.v+=p.v;});Object.values(rp).sort((a,b)=>b.v-a.v).forEach(x=>a2.push([cod(x.mat),ceNomeMat(x.mat),"Rotina diária",/^\d+$/.test(x.tipo)?"Rotina "+x.tipo:x.tipo,x.n,-r2(x.v),""]));
+    R.rows.filter(o=>o.ajDesc).forEach(o=>a2.push([cod(o.mat),o.nome,"Ajuste manual","Ajuste",1,-r2(o.ajDesc),o.ajObs||""]));
+    const t2=a2.slice(4).reduce((s,r)=>s+(+r[5]||0),0);a2.push(["","Total","","",a2.slice(4).reduce((s,r)=>s+(+r[4]||0),0),r2(t2),""]);
+    const w2=XLSX.utils.aoa_to_sheet(a2);w2["!cols"]=[{wch:12},{wch:40},{wch:15},{wch:34},{wch:8},{wch:18},{wch:50}];w2["!autofilter"]={ref:"A4:G"+(a2.length-1)};w2["!merges"]=[{s:{r:0,c:0},e:{r:0,c:6}},{s:{r:1,c:0},e:{r:1,c:6}}];money(w2,["F"],5,a2.length);
+    /* 3) ocorrências das rotinas, uma por linha */
+    const a3=[["Descontos das rotinas – ocorrências"],[per],[],["Data","Código","Colaborador","Ocorrência","Detalhe","Valor"]].concat(Pn.slice().sort((a,b)=>String(a.data).localeCompare(String(b.data))).map(p=>[ceBr(p.data),cod(p.mat),ceNomeMat(p.mat),/^\d+$/.test(p.tipo)?"Rotina "+p.tipo:p.tipo,p.txt||"",-r2(p.v)]));
+    const w3=XLSX.utils.aoa_to_sheet(a3);w3["!cols"]=[{wch:12},{wch:12},{wch:40},{wch:28},{wch:60},{wch:14}];if(Pn.length)w3["!autofilter"]={ref:"A4:F"+(Pn.length+4)};money(w3,["F"],5,a3.length);
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,w1,"Comissão");XLSX.utils.book_append_sheet(wb,w2,"Descontos");XLSX.utils.book_append_sheet(wb,w3,"Rotinas (ocorrências)");
+    XLSX.writeFile(wb,"Comissao_e_descontos_"+CE.cDe+"_a_"+CE.cAte+".xlsx");toast("Excel baixado: "+L.length+" colaborador(es) na comissão e "+(a2.length-5)+" linha(s) de desconto.");}
+  catch(e){toast("Não foi possível gerar o Excel: "+(e.message||e));}}
 async function proExcel(B,periodo){try{if(!window.XLSX)await loadScript(XLSX_URL_LOCAL());
     const a=[["Lista de bloqueio – itens não encontrados (Procura)"],["Período: "+periodo],[],["Código","Descrição","Qtd pedida O.S.","Qtd encontrada","Qtd a bloquear","Vl. unitário","Valor da perda","Qtd de O.S./carregamentos"]].concat(B.itens.map(x=>[x.cod,x.desc,x.ped,x.enc,x.f,Math.round(x.vu*100)/100,Math.round(x.v*100)/100,x.os.size]));
     const d=[["Data","Motivo da procura","Carregamento","Box","Número O.S.","Código","Descrição","Qtd pedida","Qtd encontrada","Qtd a bloquear","Vl. unitário","Valor da perda","Auditor"]].concat(B.det.map(x=>[String(x.r.DataHora||x.r.Data||"").slice(0,16),proMP(x.r),x.r.Carregamento||"",x.r.Box||"",x.r.Numero_OS||"",x.r.Codigo_Produto,x.r.Descricao_Produto||"",x.ped,x.enc,x.f,Math.round(x.vu*100)/100,Math.round(x.vF*100)/100,x.r.Nome_Auditor||""]));
@@ -4471,7 +4497,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","aero","procura"]],["Solicitações internas",["adega","sac","pp","vales","cvl","sol"]],["Controle de Estoque",["rot","lib","curva","curvaa","shl"]],["Transportes",["rtz","pcg"]],["Inventário",["inv"]],["Cesta básica",["cesta"]],["Setores",["dev"]],["Gestão Controle de Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros","painel"]],["Informação",["inicio","noticias"]],["Sistema",["bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v226</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v227</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -4559,7 +4585,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v226</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v227</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
