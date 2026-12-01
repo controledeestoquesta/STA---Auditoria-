@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="preload" href="base-v2.js" as="script">
+<link rel="preload" href="base-v3.js" as="script">
 <link rel="preload" href="script.js" as="script">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="stylesheet" href="style.css">
@@ -587,7 +587,7 @@
       <h3>Inventário – ajustes de inventário</h3>
       <div class="bstat"><span id="binv-src">Nenhum arquivo importado</span><span><b id="binv-n">0</b> lançamentos</span></div>
       <label class="filebtn" style="width:100%">Importar planilha de inventário (.xlsx)<input type="file" id="binv-file" accept=".xlsx,.xls,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
-      <p class="hint">Colunas lidas: Código, Descrição, Operação (Entrada/Saída), Data Inventário, Quantidade, Vlr. de Ajuste e Departamento. Ao importar você escolhe <b>Substituir</b> a base ou <b>Somar</b> aos dados atuais (lançamentos repetidos são ignorados). A base é publicada para o setor de inventário.</p>
+      <p class="hint">Colunas lidas: Código, Descrição, Operação (Entrada/Saída de Inventário), Qtd. Ajustada e Valor de Ajuste. O departamento vem da rotina 8022 pelo código. Se o arquivo não tiver data, você informa a data do inventário ao importar. Depois escolhe <b>Substituir</b> a base ou <b>Somar</b> aos dados atuais (lançamentos repetidos são ignorados).</p>
       <p class="okline" id="binv-msg"></p>
     </div>
     <div class="block">
@@ -702,7 +702,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="base-v2.js"></script>
+<script src="base-v3.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
