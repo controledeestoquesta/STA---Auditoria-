@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 96)
+ * Auditoria STA – Santa Therezinha (versão 97)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -596,6 +596,20 @@ function doPost(e) {
   try { dados = JSON.parse(e.postData.contents); } catch (err) { return resposta({ ok: false, erro: 'Dados inválidos.' }); }
 
   if (dados.acao === 'login') return resposta(login(dados.matricula, dados.senha));
+  if (dados.acao === 'mis_link_ver' || dados.acao === 'mis_link_enviar') {
+    try {
+      if (!misLinkOk(dados.k)) return resposta({ ok: false, erro: 'Link inválido ou desativado. Peça o link atualizado ao gestor.', link: false });
+      if (dados.acao === 'mis_link_ver') return resposta({ ok: true, setores: SETORES_MIS });
+      const ch = CacheService.getScriptCache(), kk = 'mislk_' + Utilities.formatDate(new Date(), 'GMT', 'yyyyMMddHHmm'), q = +(ch.get(kk) || 0);
+      if (q > 30) return resposta({ ok: false, erro: 'Muitos envios em sequência. Tente de novo em 1 minuto.' });
+      ch.put(kk, String(q + 1), 120);
+      const mat = String(dados.resp_mat || '').replace(/\D/g, '').slice(0, 12), nome = String(nomeDaMatricula(mat) || dados.resp_nome || '').trim().toUpperCase().slice(0, 80);
+      if (!mat || !nome) return resposta({ ok: false, erro: 'Informe sua matrícula e seu nome.' });
+      const m = dados.missao || {}; m.Status = 'Planejada';
+      const lk = LockService.getScriptLock(); lk.waitLock(30000);
+      try { return resposta(misSalvar(m, { matricula: mat, nome: nome + ' · link' }, 'Link')); } finally { lk.releaseLock(); }
+    } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
+  }
 
   const sessao = validarToken(dados.token);
   if (!sessao.ok) return resposta({ ok: false, erro: sessao.erro, login: true });
@@ -682,11 +696,12 @@ function doPost(e) {
       try { return resposta(rotSalvar(dados.rotina, dados.data, dados.linhas || [], dados.arquivo || '', sessao)); } finally { lkr.releaseLock(); }
     } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
   }
-  if (['mis_ler', 'mis_salvar', 'mis_excluir'].indexOf(dados.acao) >= 0) {
+  if (['mis_ler', 'mis_salvar', 'mis_excluir', 'mis_link', 'mis_link_novo'].indexOf(dados.acao) >= 0) {
     const pm = function (x) { return sessao.permissoes.indexOf(x) >= 0; };
     if (!(pm('aud_adm') || pm('aud_mis') || pm('ce_gest') || GESTORES_APP.indexOf(String(sessao.matricula)) >= 0)) return resposta({ ok: false, erro: 'Sem permissão de Missões Logísticas (aud_mis).' });
     try {
       if (dados.acao === 'mis_ler') return resposta(Object.assign({ ok: true }, lerAba(abrirPlanilha(), ABA_MIS, COLS_MIS)));
+      if (dados.acao === 'mis_link' || dados.acao === 'mis_link_novo') return resposta({ ok: true, k: misLinkChave(dados.acao === 'mis_link_novo') });
       const lkm = LockService.getScriptLock(); lkm.waitLock(30000);
       try { return resposta(dados.acao === 'mis_salvar' ? misSalvar(dados.missao || {}, sessao) : misExcluir(String(dados.id || ''), sessao)); } finally { lkm.releaseLock(); }
     } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
@@ -857,7 +872,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 96, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 97, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }
@@ -1455,11 +1470,11 @@ function abaRot(nome, cols) {
   return { sh: sh, cab: cab };
 }
 /* ===================== Missões Logísticas ===================== */
-const ABA_MIS = 'Missoes_Logisticas', COLS_MIS = ['ID_Missao', 'Data', 'Missao', 'Setor', 'Descricao', 'Valor_Padrao', 'Status', 'Qtd_Participantes', 'Valor_Total', 'Participantes_JSON', 'Criado_Por', 'Criado_Em', 'Atualizado_Por', 'Atualizado_Em'];
+const ABA_MIS = 'Missoes_Logisticas', COLS_MIS = ['ID_Missao', 'Data', 'Missao', 'Setor', 'Descricao', 'Valor_Padrao', 'Status', 'Qtd_Participantes', 'Valor_Total', 'Participantes_JSON', 'Criado_Por', 'Criado_Em', 'Atualizado_Por', 'Atualizado_Em', 'Origem'];
 const ABA_MISP = 'Missoes_Participantes', COLS_MISP = ['ID_Missao', 'Data', 'Missao', 'Setor', 'Status', 'Matricula', 'Nome', 'Funcao', 'Valor', 'Atualizado_Em'];
 const SETORES_MIS = ['Controle de Estoque', 'Adega', 'Recebimento', 'Separação', 'Reposição'];
 /** Grava (ou regrava pelo ID) uma missão e reescreve as linhas dos participantes dela. */
-function misSalvar(m, sessao) {
+function misSalvar(m, sessao, origem) {
   const id = String(m.ID_Missao || '').trim(), nome = String(m.Missao || '').trim().slice(0, 120);
   if (!/^MIS-[\w-]{4,40}$/.test(id)) throw new Error('Missão sem identificação.');
   if (!nome) throw new Error('Informe o nome da missão.');
@@ -1474,12 +1489,22 @@ function misSalvar(m, sessao) {
   const ant = k >= 0 ? sh.getRange(k + 2, 1, 1, cab.length).getDisplayValues()[0] : null;
   const o = { ID_Missao: id, Data: m.Data, Missao: nome, Setor: m.Setor, Descricao: String(m.Descricao || '').slice(0, 500), Valor_Padrao: num(m.Valor_Padrao), Status: st, Qtd_Participantes: P.length,
     Valor_Total: Math.round(P.reduce(function (s, p) { return s + p.v; }, 0) * 100) / 100, Participantes_JSON: JSON.stringify(P),
-    Criado_Por: ant ? ant[cab.indexOf('Criado_Por')] : por, Criado_Em: ant ? ant[cab.indexOf('Criado_Em')] : quando, Atualizado_Por: por, Atualizado_Em: quando };
+    Criado_Por: ant ? ant[cab.indexOf('Criado_Por')] : por, Criado_Em: ant ? ant[cab.indexOf('Criado_Em')] : quando, Atualizado_Por: por, Atualizado_Em: quando,
+    Origem: ant ? (ant[cab.indexOf('Origem')] || 'Portal') : (origem || 'Portal') };
+  if (origem === 'Link' && ant) throw new Error('Esta missão já foi enviada.');
   const linha = [cab.map(function (c) { return o[c] == null ? '' : String(o[c]); })];
   if (k >= 0) sh.getRange(k + 2, 1, 1, cab.length).setNumberFormat('@').setValues(linha); else sh.getRange(n + 1, 1, 1, cab.length).setNumberFormat('@').setValues(linha);
   misParticipantes(id, P.map(function (p) { return { ID_Missao: id, Data: o.Data, Missao: nome, Setor: o.Setor, Status: st, Matricula: p.mat, Nome: p.nome, Funcao: p.fun, Valor: p.v, Atualizado_Em: quando }; }));
   return { ok: true, missao: o };
 }
+/* chave secreta do link público de missões (fica só nas propriedades do script; “gerar novo link” invalida o anterior) */
+function misLinkChave(novo) {
+  const P = PropertiesService.getScriptProperties();
+  let k = P.getProperty('MIS_LINK_K');
+  if (!k || novo) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 20); P.setProperty('MIS_LINK_K', k); }
+  return k;
+}
+function misLinkOk(k) { const a = PropertiesService.getScriptProperties().getProperty('MIS_LINK_K'); return !!a && String(k || '') === a; }
 function misParticipantes(id, novas) {
   const A = abaRot(ABA_MISP, COLS_MISP), sh = A.sh, cab = A.cab, n = sh.getLastRow(), iI = cab.indexOf('ID_Missao');
   if (n >= 2) { const v = sh.getRange(2, iI + 1, n - 1, 1).getDisplayValues(); for (let i = v.length - 1; i >= 0; i--) if (v[i][0] === id) sh.deleteRow(i + 2); }

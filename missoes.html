@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0A3D91">
+<title>Missões Logísticas</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--brand:#0A4DA2;--navy:#0A3D91;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--bg:#F1F5F9;--surface:#fff;--ok:#16A34A;--bad:#DC2626}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#E2E8F0;--muted:#94A3B8;--line:#1E293B;--bg:#0B1220;--surface:#111A2E;--brand:#60A5FA}}
+*{box-sizing:border-box}html,body{margin:0}body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+header{background:linear-gradient(135deg,#0A3D91,#103F79);color:#fff;padding:14px 16px 18px}
+.hd{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:14px}.hd img{height:40px;filter:brightness(0) invert(1)}.hd b{display:block;font-size:1.25rem}.hd small{color:#BFDBFE}
+main{max-width:860px;margin:0 auto;padding:14px 16px 90px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:1.05rem;color:var(--brand)}h2 small{color:var(--muted);font-weight:500}
+label.f{display:block;margin:0 0 12px}label.f>span,.lbl{display:block;font-weight:700;font-size:.86rem;margin-bottom:5px}
+.in{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:1rem;background:var(--surface);color:var(--ink)}
+.in:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(10,77,162,.15)}
+.g2{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.err .in,.err .sets{border-color:var(--bad)}.em{color:var(--bad);font-size:.8rem;font-weight:700;margin-top:4px;display:none}.err .em{display:block}
+.sets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;border:1.5px solid transparent;border-radius:12px}
+.sets button,.chip{min-height:44px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;font:inherit;font-weight:700;font-size:.88rem;cursor:pointer;padding:4px 6px}
+.sets button[aria-checked="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chip{min-height:34px;padding:0 12px;font-size:.84rem;color:var(--brand)}
+.who{margin-top:6px;font-weight:700;font-size:.9rem;color:var(--ok)}.who.no{color:var(--bad)}
+.srch{position:relative}.sug{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-top:4px;box-shadow:0 12px 30px rgba(15,23,42,.18);max-height:300px;overflow:auto}
+.sug button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}.sug button:hover,.sug button.on{background:#EFF6FF}.sug small{display:block;color:var(--muted);font-size:.78rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th{text-align:left;font-size:.74rem;color:var(--muted);padding:6px;border-bottom:1px solid var(--line)}td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td .in{min-height:38px;width:96px;text-align:right;padding:4px 8px}.x{border:1.5px solid var(--line);background:var(--surface);color:var(--bad);border-radius:8px;width:36px;height:36px;font-weight:800;cursor:pointer}
+.tot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-weight:800}.tot b{font-size:1.4rem;color:var(--navy)}
+.save{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--navy);color:#fff;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer}.save:disabled{opacity:.6}
+.btn{min-height:44px;border:1.5px solid var(--brand);background:var(--surface);color:var(--brand);border-radius:12px;font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
+.ok-box{text-align:center}.ok-ic{width:64px;height:64px;border-radius:50%;background:#DCFCE7;color:var(--ok);font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
+.note{color:var(--muted);font-size:.84rem;margin:6px 0 0}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;z-index:50;max-width:92vw}
+.hist div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.88rem}.hist span{color:var(--muted)}
+.blk{text-align:center;padding:40px 16px}
+@media(max-width:600px){.g2{grid-template-columns:1fr}.sets{grid-template-columns:1fr 1fr}.sets button:last-child{grid-column:1/-1}.hide-m{display:none}}
+@media print{.hide-m{display:table-cell!important}header,.noprint,.toast{display:none!important}body{background:#fff}main{padding:0}.card{border:0}}
+</style>
+</head>
+<body>
+<header><div class="hd"><img id="lg" alt="Santa Therezinha" hidden><div><b>Missões Logísticas</b><small>Santa Therezinha · Centro de Distribuição</small></div></div></header>
+<main id="app"><div class="card blk">Carregando…</div></main>
+<script>
+"use strict";
+const URL_GS="https://script.google.com/macros/s/AKfycbz_fG-OrkZkExU6Qle2q8d9a_kt5rQfFAvL322zMO3mFWDIV3j86YtOTnD6nKct2kqznQ/exec";
+const K=new URLSearchParams(location.search).get("k")||"";
+const SET=["Controle de Estoque","Adega","Recebimento","Separação","Reposição"];
+const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}),pad=n=>String(n).padStart(2,"0");
+const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+const num=v=>{const n=parseFloat(String(v||"").replace(/\./g,"").replace(",","."));return isNaN(n)?null:n;};
+const st={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200);}
+const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
+const br=iso=>iso.split("-").reverse().join("/");
+let COL=[];/* [mat,nome,função] da base de funcionários */
+const M={resp:st.get("mis_lk_resp",{mat:"",nome:""}),missao:"",data:hoje(),setor:"",valor:100,desc:"",P:[]};
+async function post(b){const r=await fetch(URL_GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({k:K},b)),redirect:"follow",cache:"no-store"});const j=await r.json();if(!j.ok)throw Object.assign(new Error(j.erro||"Erro"),{j});return j;}
+function carregaBase(){return new Promise(res=>{const s=document.createElement("script");s.src="base-v3.js";s.onload=()=>{try{const L=(window.STA_RAW&&window.STA_RAW.c)||"";COL=L.split("\n").map(l=>l.split("\t")).filter(x=>x[0]&&x[1]);
+  const lg=$("lg");if(window.ST_LOGO_AZUL){lg.src=window.ST_LOGO_AZUL;lg.hidden=false;}}catch(e){}res();};s.onerror=()=>res();document.head.appendChild(s);});}
+const pessoa=mat=>COL.find(c=>c[0]===String(mat).trim());
+function busca(q){q=norm(q).trim();if(!q)return [];const d=/^\d+$/.test(q);return COL.filter(c=>d?c[0].startsWith(q):norm(c[1]).includes(q)).slice(0,30);}
+function render(){const tot=M.P.reduce((s,p)=>s+(+p.v||0),0),eu=pessoa(M.resp.mat);
+  $("app").innerHTML=
+  '<div class="card"><h2>Quem está montando a missão</h2><label class="f" id="f-resp"><span>Sua matrícula *</span><input class="in" id="resp" inputmode="numeric" placeholder="Ex.: 10002939" value="'+esc(M.resp.mat)+'"><div class="who'+(M.resp.mat&&!eu?' no':'')+'" id="who">'+(eu?'✓ '+esc(eu[1])+' · '+esc(eu[2]||""):M.resp.mat?'Matrícula não encontrada na base':'')+'</div><div class="em">Informe uma matrícula válida.</div></label></div>'+
+  '<div class="card"><h2>Missão</h2><div class="g2"><label class="f" id="f-mis"><span>Nome da missão *</span><input class="in" id="mis" list="dl" placeholder="Ex.: Missão Adega, Operação Recebimento" value="'+esc(M.missao)+'"><datalist id="dl"><option value="Missão Adega"><option value="Operação Recebimento"><option value="Missão Inventário"><option value="Missão Reposição"><option value="Missão Separação"></datalist><div class="em">Informe o nome da missão.</div></label>'+
+  '<label class="f" id="f-dt"><span>Data *</span><input class="in" type="date" id="dt" value="'+M.data+'"><div class="em">Informe a data.</div></label></div>'+
+  '<div class="f" id="f-set" style="margin-bottom:12px"><span class="lbl">Setor responsável *</span><div class="sets" role="radiogroup">'+SET.map(s=>'<button type="button" role="radio" aria-checked="'+(M.setor===s)+'" data-s="'+esc(s)+'">'+esc(s)+'</button>').join("")+'</div><div class="em">Escolha o setor responsável.</div></div>'+
+  '<div class="g2"><label class="f" id="f-v"><span>Valor da missão por pessoa (R$) *</span><input class="in" id="vl" inputmode="decimal" value="'+String(M.valor).replace(".",",")+'"><div class="chips">'+[50,100,150,200,250].map(v=>'<button type="button" class="chip" data-v="'+v+'">R$ '+v+'</button>').join("")+'</div><div class="em">Valor inválido.</div></label>'+
+  '<label class="f"><span>Descrição <small style="font-weight:500">(opcional)</small></span><input class="in" id="ds" placeholder="Ex.: sábado, 7h às 13h" value="'+esc(M.desc)+'"></label></div></div>'+
+  '<div class="card"><h2>Equipe <small>'+M.P.length+' pessoa(s)</small></h2><div class="f srch" id="f-eq"><span class="lbl">Adicionar colaborador (matrícula ou nome)</span><input class="in" id="q" autocomplete="off" placeholder="Digite a matrícula ou o nome"><div class="sug" id="sug" hidden></div><div class="em">Inclua pelo menos um colaborador.</div></div>'+
+  (M.P.length?'<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Código</th><th>Nome</th><th class="hide-m">Função</th><th>Valor</th><th></th></tr></thead><tbody>'+M.P.map((p,i)=>'<tr><td>'+esc(p.mat)+'</td><td><b>'+esc(p.nome)+'</b></td><td class="hide-m">'+esc(p.fun||"—")+'</td><td><input class="in" data-pv="'+i+'" inputmode="decimal" value="'+String(p.v).replace(".",",")+'"></td><td><button type="button" class="x" data-px="'+i+'" aria-label="Remover">✕</button></td></tr>').join("")+'</tbody></table></div>':'<p class="note">Nenhum colaborador na equipe ainda.</p>')+
+  '<div class="tot"><span>Total da missão</span><b>'+BRL.format(tot)+'</b></div></div>'+
+  '<button type="button" class="save" id="env">Enviar missão para o portal</button><p class="note" style="text-align:center">A missão chega ao portal como <b>Planejada</b>. A gestão confirma a realização e o pagamento.</p>'+histHTML();
+  bind();}
+function histHTML(){const H=st.get("mis_lk_hist",[]);return H.length?'<div class="card hist" style="margin-top:12px"><h2>Enviadas deste aparelho</h2>'+H.slice(0,10).map(h=>'<div><b>'+esc(h.m)+' · '+esc(h.d)+'</b><span>'+h.n+' pessoa(s) · '+BRL.format(h.t)+'</span></div>').join("")+'</div>':"";}
+function le(){M.missao=$("mis").value.trim();M.data=$("dt").value;M.desc=$("ds").value.trim();}
+function bind(){
+  $("resp").oninput=e=>{M.resp.mat=e.target.value.replace(/\D/g,"");const p=pessoa(M.resp.mat);M.resp.nome=p?p[1]:"";const w=$("who");w.className="who"+(M.resp.mat&&!p?" no":"");w.textContent=p?"✓ "+p[1]+" · "+(p[2]||""):M.resp.mat.length>=8?"Matrícula não encontrada na base":"";};
+  ["mis","dt","ds"].forEach(id=>$(id).onchange=le);
+  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{le();M.setor=b.dataset.s;render();});
+  const setV=v=>{const a=+M.valor||0;M.valor=v;M.P.forEach(p=>{if((+p.v||0)===a)p.v=v;});};
+  $("vl").onchange=()=>{le();const v=num($("vl").value);if(v==null||v<0){toast("Valor inválido.");return;}setV(Math.round(v*100)/100);render();};
+  document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{le();setV(+b.dataset.v);render();});
+  document.querySelectorAll("[data-pv]").forEach(i=>i.onchange=()=>{const v=num(i.value);M.P[+i.dataset.pv].v=v==null?0:Math.round(v*100)/100;le();render();});
+  document.querySelectorAll("[data-px]").forEach(b=>b.onclick=()=>{le();M.P.splice(+b.dataset.px,1);render();});
+  const q=$("q"),sg=$("sug");let L=[],sel=0;
+  const pinta=()=>{if(!L.length){sg.hidden=true;return;}sg.hidden=false;sg.innerHTML=L.map((c,i)=>'<button type="button" data-i="'+i+'" class="'+(i===sel?"on":"")+'">'+esc(c[1])+'<small>Matrícula '+esc(c[0])+' · '+esc(c[2]||"")+'</small></button>').join("");sg.querySelectorAll("button").forEach(b=>b.onmousedown=e=>{e.preventDefault();add(L[+b.dataset.i]);});};
+  const add=c=>{le();if(M.P.some(p=>p.mat===c[0])){toast(c[1]+" já está na equipe.");return;}M.P.push({mat:c[0],nome:c[1],fun:c[2]||"",v:+M.valor||0});render();setTimeout(()=>$("q").focus(),30);};
+  q.oninput=()=>{L=busca(q.value);sel=0;pinta();};q.onblur=()=>setTimeout(()=>{sg.hidden=true;},150);
+  q.onkeydown=e=>{if(e.key==="ArrowDown"){sel=Math.min(L.length-1,sel+1);pinta();e.preventDefault();}else if(e.key==="ArrowUp"){sel=Math.max(0,sel-1);pinta();e.preventDefault();}else if(e.key==="Enter"&&L[sel]){add(L[sel]);e.preventDefault();}};
+  $("env").onclick=enviar;}
+async function enviar(){le();const bad=[];const mark=(id,c)=>{$(id).classList.toggle("err",c);if(c)bad.push(id);};
+  mark("f-resp",!pessoa(M.resp.mat));mark("f-mis",!M.missao);mark("f-dt",!M.data);mark("f-set",!M.setor);mark("f-eq",!M.P.length);
+  if(bad.length){$(bad[0]).scrollIntoView({block:"center",behavior:"smooth"});toast("Revise os campos marcados.");return;}
+  const tot=M.P.reduce((s,p)=>s+(+p.v||0),0);if(!confirm("Enviar a missão “"+M.missao+"” ("+br(M.data)+")?\n"+M.setor+" · "+M.P.length+" pessoa(s) · "+BRL.format(tot)))return;
+  const b=$("env");b.disabled=true;b.textContent="Enviando…";const d=new Date();
+  const id="MIS-"+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+"-L"+Math.random().toString(36).slice(2,6);
+  try{const p=pessoa(M.resp.mat);st.set("mis_lk_resp",{mat:M.resp.mat,nome:p[1]});
+    const j=await post({acao:"mis_link_enviar",resp_mat:M.resp.mat,resp_nome:p[1],missao:{ID_Missao:id,Data:br(M.data),Missao:M.missao,Setor:M.setor,Descricao:M.desc,Valor_Padrao:M.valor,participantes:M.P.map(x=>({mat:x.mat,nome:x.nome,fun:x.fun,v:x.v}))}});
+    const H=st.get("mis_lk_hist",[]);H.unshift({m:M.missao,d:br(M.data),n:M.P.length,t:tot,id});st.set("mis_lk_hist",H.slice(0,30));
+    feito(j.missao||{},tot);}
+  catch(e){b.disabled=false;b.textContent="Enviar missão para o portal";toast(e.message||"Sem conexão. Tente de novo.");if(e.j&&e.j.link===false)bloqueado(e.message);}}
+function feito(o,tot){const P=M.P.slice();
+  $("app").innerHTML='<div class="card ok-box"><div class="ok-ic">✓</div><h2 style="font-size:1.3rem">Missão enviada ao portal</h2><p class="note">A gestão já vê a missão em <b>Missões Logísticas</b>.</p></div>'+
+  '<div class="card"><h2>'+esc(M.missao)+' <small>'+esc(br(M.data))+' · '+esc(M.setor)+'</small></h2>'+(M.desc?'<p class="note" style="margin:0 0 8px">'+esc(M.desc)+'</p>':'')+
+  '<div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Código</th><th>Nome</th><th class="hide-m">Função</th><th style="text-align:right">Valor</th></tr></thead><tbody>'+P.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(p.mat)+'</td><td><b>'+esc(p.nome)+'</b></td><td class="hide-m">'+esc(p.fun||"—")+'</td><td style="text-align:right;white-space:nowrap">'+BRL.format(p.v)+'</td></tr>').join("")+'</tbody></table></div>'+
+  '<div class="tot"><span>Total · '+P.length+' pessoa(s)</span><b>'+BRL.format(tot)+'</b></div><p class="note">Montada por '+esc(M.resp.nome||"")+' ('+esc(M.resp.mat)+') · documento '+esc(o.ID_Missao||"")+'</p></div>'+
+  '<div class="noprint" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn" id="pr">Imprimir / PDF</button><button type="button" class="save" id="nv">Montar outra missão</button></div>';
+  $("pr").onclick=()=>window.print();$("nv").onclick=()=>{Object.assign(M,{missao:"",data:hoje(),setor:"",desc:"",P:[]});render();window.scrollTo(0,0);};window.scrollTo(0,0);}
+function bloqueado(t){$("app").innerHTML='<div class="card blk"><h2>Link indisponível</h2><p class="note">'+esc(t||"Este link não é válido.")+'</p></div>';}
+(async()=>{if(!K){bloqueado("Este endereço precisa do link completo enviado pela gestão.");return;}
+  const [v]=await Promise.all([post({acao:"mis_link_ver"}).catch(e=>e),carregaBase()]);
+  if(v instanceof Error){if(v.j&&v.j.link===false){bloqueado(v.message);return;}toast("Sem conexão com o portal agora. Você pode montar a missão e enviar quando a internet voltar.");}
+  const p=pessoa(M.resp.mat);if(p)M.resp.nome=p[1];render();})();
+</script>
+</body>
+</html>

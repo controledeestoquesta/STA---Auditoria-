@@ -1,7 +1,7 @@
 /* Auditoria de Ruas – Santa Therezinha: funcionamento offline */
-const VERSION = 'sta-v230';
+const VERSION = 'sta-v231';
 /* arquivos que mudam a cada versão (pequenos) */
-const CORE = ['./', './index.html', './style.css', './script.js', './manifest.json', './icon-192.png', './icon-512.png', './cesta.html', './liberacao.html', './devolucoes.html'];
+const CORE = ['./', './index.html', './style.css', './script.js', './manifest.json', './icon-192.png', './icon-512.png', './cesta.html', './liberacao.html', './devolucoes.html', './missoes.html'];
 /* arquivos estáticos e pesados (bibliotecas e bases fixas): baixados uma única vez e mantidos entre as versões.
    Para trocar um deles, mude o nome do arquivo (ex.: base-v2.js) ou a STATIC abaixo. */
 const STATIC = 'sta-static-1';
