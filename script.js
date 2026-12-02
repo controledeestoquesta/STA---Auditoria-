@@ -4520,7 +4520,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","pp"]],["Controle de Estoque",["rot","lib","curva","curvaa","shl","vales","cvl","mis"]],["Subsetores de Controle de Estoque",["dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Controle de Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros","painel"]],["Informação",["inicio","noticias"]],["Sistema",["bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v234</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v235</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -4608,7 +4608,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v234</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v235</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -7654,63 +7654,54 @@ function sbPaleta(){let p=$("sb-pal");if(!p){p=document.createElement("div");p.i
   p.hidden=false;$("sb-pq").value="";p.pinta();setTimeout(()=>$("sb-pq").focus(),20);}
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K")){if(!LOGIN&&!DEMO)return;e.preventDefault();const p=$("sb-pal");if(p&&!p.hidden)p.hidden=true;else sbPaleta();}
   else if(e.key==="Escape"){const p=$("sb-pal");if(p&&!p.hidden)p.hidden=true;}});
-/* ---------- desktop: trilho + painel ---------- */
-(function(){const R=document.documentElement;if(!R.classList.contains("desk"))return;const nav=document.querySelector("nav");if(!nav||nav.classList.contains("sb"))return;nav.classList.add("sb");
-  const rail=document.createElement("div");rail.className="sb-rail";
-  rail.innerHTML='<button type="button" class="sb-logo" id="sb-logo" title="Início" aria-label="Ir para o início"><img alt="Santa Therezinha" id="sb-logo-i"></button><div class="sb-rg" id="sb-rg" aria-label="Setores"></div>'+
-    '<div class="sb-rb"><button type="button" class="sb-rbb" id="sb-k" title="Buscar tela (Ctrl K)" aria-label="Buscar tela">'+SB_SVG.busca+'</button><button type="button" class="sb-rbb" id="sb-col" title="Recolher ou abrir o painel" aria-label="Recolher ou abrir o painel">'+SB_SVG.painel+'</button>'+
-    '<button type="button" class="sb-av" id="sb-av" title="Minha conta" aria-label="Minha conta"><span id="sb-avt">?</span><i id="sb-avd"></i></button><button type="button" class="sb-rbb out" id="sb-out" title="Sair da conta" aria-label="Sair da conta">'+SB_SVG.sair+'</button></div>';
-  const panel=document.createElement("div");panel.className="sb-panel";
-  panel.innerHTML='<div class="sb-ph"><small>Santa Therezinha · CD</small><b id="sb-pt">Início</b><span class="sb-pc" id="sb-pc"></span></div><label class="sb-search">'+SB_SVG.busca+'<input id="sb-q" type="search" placeholder="Buscar tela…" autocomplete="off" aria-label="Buscar tela no menu"><kbd>Ctrl K</kbd></label><div class="sb-list" id="sb-list"><p class="sb-none" id="sb-none" hidden>Nenhuma tela com esse nome.</p></div>';
-  const list=panel.querySelector(".sb-list");nav.querySelectorAll(".dk-g").forEach(g=>{const id=g.id.slice(5);g.style.setProperty("--gc",sbG(id)[3]);list.appendChild(g);});
-  nav.querySelectorAll(".dk-gb").forEach(b=>b.hidden=false);const ft=nav.querySelector(".dk-foot");if(ft)panel.appendChild(ft);
-  nav.prepend(panel);nav.prepend(rail);
-  const rg=$("sb-rg");rg.innerHTML=SB_G.map(([id,l,,c,ic])=>'<button type="button" class="sb-ri" data-g="'+id+'" style="--gc:'+c+'" title="'+esc(sbG(id)[2])+'"><span class="sb-ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></span><span class="sb-l">'+esc(l)+'</span><i class="sb-dot"></i></button>').join("");
-  const S={g:null,cur:null,fly:0};
-  const visiveis=id=>{const g=$("dk-g-"+id);return g&&!g.hidden?[...g.querySelectorAll("button[data-v]")].filter(b=>!b.hidden):[];};
-  const titulo=id=>{const g=$("dk-g-"+id),h=g&&g.querySelector(".dk-gh");return (h&&h.textContent.trim())||sbG(id)[2];};
-  function sel(id){if(!id)return;S.g=id;nav.querySelectorAll(".dk-g").forEach(g=>g.classList.toggle("sb-on",g.id==="dk-g-"+id));rg.querySelectorAll(".sb-ri").forEach(b=>b.classList.toggle("sel",b.dataset.g===id));
-    if($("sb-pt").textContent!==titulo(id))$("sb-pt").textContent=titulo(id);panel.style.setProperty("--gc",sbG(id)[3]);const n=visiveis(id).length;$("sb-pc").textContent=n+" tela"+(n===1?"":"s");}
-  let raf=0;function sync(){raf=0;const cb=nav.querySelector('button[data-v][aria-current="page"]'),g=cb&&cb.closest(".dk-g"),cur=g?g.id.slice(5):null;
-    if(cur!==S.cur){S.cur=cur;if(cur&&!list.classList.contains("busca"))sel(cur);}
-    if(!S.g)sel(cur||"ini");
-    const T=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t;};
-    rg.querySelectorAll(".sb-ri").forEach(b=>{const id=b.dataset.g,dg=$("dk-g-"+id),h=!dg||dg.hidden||!visiveis(id).length;if(b.hidden!==h)b.hidden=h;b.classList.toggle("cur",id===S.cur);
-      b.classList.toggle("bdg",!!(dg&&[...dg.querySelectorAll(".badge,.sct-bdg,.mis-bdg")].some(x=>!x.hidden&&(x.textContent||"").trim()&&x.closest("button[data-v]")&&!x.closest("button[data-v]").hidden)));});
-    if(S.g)T($("sb-pt"),titulo(S.g));
-    const bi=document.querySelector(".band-in");if(bi){if(S.cur&&S.cur!=="ini"){const t=titulo(S.cur);if(bi.dataset.g!==t)bi.dataset.g=t;bi.style.setProperty("--gc",sbG(S.cur)[3]);}else if(bi.dataset.g)delete bi.dataset.g;}
-    const av=$("dk-av"),cd=$("connDot");T($("sb-avt"),(av&&av.textContent.trim())||"?");const dc=cd?cd.className.replace(/\bdot\b/,"").trim():"";if($("sb-avd").className!==dc)$("sb-avd").className=dc;
-    const out=$("dk-out"),oh=!!(out&&out.hidden);if($("sb-out").hidden!==oh)$("sb-out").hidden=oh;const un=$("dk-u-n"),um=$("dk-u-m");$("sb-av").title=((un&&un.textContent)||"Minha conta")+(um&&um.textContent?" · "+um.textContent:"");}
+/* ---------- desktop: barra lateral em uma coluna, setores em sanfona, 3 estilos ---------- */
+const SB_ESTILOS=[["claro","Cartão claro"],["azul","Azul Therezinha"],["grafite","Grafite"]];
+function sbEstilo(e){const R=document.documentElement;if(!SB_ESTILOS.some(x=>x[0]===e))e="azul";R.setAttribute("data-sbt",e);try{localStorage.setItem("audcd_sbt",e);}catch(x){}const b=$("s2-est");if(b){b.textContent="🎨 "+SB_ESTILOS.find(x=>x[0]===e)[1];b.title="Estilo da barra lateral – clique para trocar";}const m=document.querySelector("nav.s2 .dk-mob");if(m&&m.textContent!=="Versão mobile")m.textContent="Versão mobile";}
+(function(){const R=document.documentElement;if(!R.classList.contains("desk"))return;const nav=document.querySelector("nav");if(!nav||nav.classList.contains("s2"))return;nav.classList.add("s2");
+  let e0="azul";try{e0=localStorage.getItem("audcd_sbt")||"azul";}catch(x){}sbEstilo(e0);
+  const head=document.createElement("div");head.className="s2-head";
+  head.innerHTML='<img alt="Santa Therezinha" id="s2-logo"><b>Auditoria & Estoque</b><span>CD Santa Therezinha</span><button type="button" class="s2-col" id="s2-col" title="Recolher ou abrir a barra" aria-label="Recolher ou abrir a barra lateral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>';
+  const busca=document.createElement("label");busca.className="s2-search";busca.innerHTML=SB_SVG.busca+'<input id="sb-q" type="search" placeholder="Buscar tela…" autocomplete="off" aria-label="Buscar tela no menu"><kbd>Ctrl K</kbd>';
+  const list=document.createElement("div");list.className="s2-list";list.id="s2-list";
+  const ab=(()=>{try{return JSON.parse(localStorage.getItem("audcd_s2_ab")||"{}");}catch(x){return {};}})();
+  const salvaAb=()=>{try{localStorage.setItem("audcd_s2_ab",JSON.stringify(ab));}catch(x){}};
+  nav.querySelectorAll(".dk-g").forEach(g=>{const id=g.id.slice(5),G=sbG(id),sec=document.createElement("div");sec.className="s2-sec";sec.dataset.g=id;sec.style.setProperty("--gc",G[3]);
+    sec.innerHTML='<button type="button" class="s2-sh" aria-expanded="false"><span class="s2-ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+G[4]+'</svg></span><span class="s2-t"></span><i class="s2-dot"></i><span class="s2-n"></span><svg class="s2-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><div class="s2-body"></div>';
+    sec.querySelector(".s2-body").appendChild(g);list.appendChild(sec);if(ab[id])sec.classList.add("aberto");});
+  list.insertAdjacentHTML("beforeend",'<p class="s2-none" id="sb-none" hidden>Nenhuma tela com esse nome.</p>');
+  nav.querySelectorAll(".dk-gb").forEach(b=>b.hidden=false);
+  const ft=nav.querySelector(".dk-foot"),us=nav.querySelector(".dk-user");
+  nav.prepend(list);nav.prepend(busca);nav.prepend(head);if(ft)nav.appendChild(ft);if(us)nav.appendChild(us);
+  if(ft)ft.insertAdjacentHTML("afterbegin",'<button type="button" class="s2-est" id="s2-est" title="Trocar o estilo da barra lateral"></button>');sbEstilo(R.getAttribute("data-sbt"));
+  $("s2-est").onclick=()=>{const i=SB_ESTILOS.findIndex(x=>x[0]===R.getAttribute("data-sbt"));sbEstilo(SB_ESTILOS[(i+1)%SB_ESTILOS.length][0]);};
+  const lg=()=>{const s=$("hdr-logo")&&$("hdr-logo").src;if(s&&$("s2-logo").src!==s)$("s2-logo").src=s;};lg();setTimeout(lg,700);setTimeout(lg,2500);
+  const vis=sec=>{const g=sec.querySelector(".dk-g");return g&&!g.hidden?[...g.querySelectorAll("button[data-v]")].filter(b=>!b.hidden):[];};
+  const T=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t;};
+  let raf=0,cur0=null;
+  function sync(){raf=0;const cb=nav.querySelector('button[data-v][aria-current="page"]');let cur=null;
+    list.querySelectorAll(".s2-sec").forEach(sec=>{const id=sec.dataset.g,g=sec.querySelector(".dk-g"),vs=vis(sec),h=!vs.length;if(sec.hidden!==h)sec.hidden=h;
+      const t=(g.querySelector(".dk-gh")&&g.querySelector(".dk-gh").textContent.trim())||sbG(id)[2],cu={ini:"Início",lanc:"Auditorias",si:"Solicitações",ce:"Controle de Estoque",sub:"Subsetores do Estoque",tra:"Transportes",info:"Notícias",sist:"Sistema"}[id]||(/fechamentos/i.test(t)?"Meus fechamentos":"Gestão");T(sec.querySelector(".s2-t"),cu);T(sec.querySelector(".s2-n"),String(vs.length));
+      const bd=sec.querySelector(".s2-body");if(bd.dataset.t!==t)bd.dataset.t=t;sec.classList.toggle("so1",vs.length===1);
+      if(cb&&sec.contains(cb))cur=sec;
+      sec.classList.toggle("bdg",vs.some(b=>[...b.querySelectorAll(".badge,.sct-bdg,.mis-bdg")].some(x=>!x.hidden&&(x.textContent||"").trim())));});
+    if(cur&&cur!==cur0){cur0=cur;if(!cur.classList.contains("aberto")){cur.classList.add("aberto");ab[cur.dataset.g]=1;salvaAb();}}
+    list.querySelectorAll(".s2-sec").forEach(s=>s.querySelector(".s2-sh").setAttribute("aria-expanded",String(s.classList.contains("aberto"))));
+    const bi=document.querySelector(".band-in");if(bi){if(cur&&cur.dataset.g!=="ini"){const t=cur.querySelector(".s2-body").dataset.t;if(bi.dataset.g!==t)bi.dataset.g=t;bi.style.setProperty("--gc",sbG(cur.dataset.g)[3]);}else if(bi.dataset.g)delete bi.dataset.g;}}
   const agenda=()=>{if(!raf)raf=requestAnimationFrame(sync);};
-  new MutationObserver(agenda).observe(nav,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","aria-current"]});
-  if($("connDot"))new MutationObserver(agenda).observe($("connDot"),{attributes:true,attributeFilter:["class"]});
-  sync();setTimeout(sync,800);
-  /* logo */
-  const lg=()=>{const s=$("hdr-logo")&&$("hdr-logo").src;if(s&&$("sb-logo-i").src!==s)$("sb-logo-i").src=s;};lg();setTimeout(lg,700);setTimeout(lg,2500);
-  $("sb-logo").onclick=()=>{const b=nav.querySelector('button[data-v="inicio"]');if(b&&!b.hidden)b.click();};
-  /* trilho: escolhe o setor; setor com uma tela só abre direto */
-  const fecharFly=()=>{clearTimeout(S.fly);nav.classList.remove("sb-fly");};
-  rg.querySelectorAll(".sb-ri").forEach(b=>{b.onclick=()=>{const id=b.dataset.g,vs=visiveis(id);$("sb-q").value="";filtra();sel(id);
-      if(vs.length===1){vs[0].click();fecharFly();return;}if(R.classList.contains("dk-off"))nav.classList.add("sb-fly");};
-    b.onmouseenter=()=>{if(!R.classList.contains("dk-off"))return;clearTimeout(S.fly);S.fly=setTimeout(()=>{sel(b.dataset.g);if(visiveis(b.dataset.g).length>1)nav.classList.add("sb-fly");},140);};});
-  nav.addEventListener("mouseleave",()=>{clearTimeout(S.fly);S.fly=setTimeout(()=>{nav.classList.remove("sb-fly");if(S.cur)sel(S.cur);},260);});
-  nav.addEventListener("mouseenter",()=>clearTimeout(S.fly));
-  list.addEventListener("click",e=>{if(e.target.closest("button[data-v]")){fecharFly();if($("sb-q").value){$("sb-q").value="";filtra();}}});
-  /* busca dentro do painel */
+  new MutationObserver(agenda).observe(list,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","aria-current"]});sync();setTimeout(sync,800);
+  /* cabeçalho do setor: abre/fecha; setor com uma tela só abre a tela */
+  list.querySelectorAll(".s2-sec").forEach(sec=>{sec.querySelector(".s2-sh").onclick=()=>{const vs=vis(sec);if(vs.length===1){vs[0].click();return;}
+    if(R.classList.contains("dk-off")){const b=vs.find(x=>x.getAttribute("aria-current")==="page")||vs[0];if(b)b.click();return;}
+    sec.classList.toggle("aberto");ab[sec.dataset.g]=sec.classList.contains("aberto")?1:0;salvaAb();sync();};});
+  /* busca */
   function filtra(){const t=norm($("sb-q").value.trim());list.classList.toggle("busca",!!t);let n=0;
-    list.querySelectorAll("button[data-v]").forEach(b=>{const v=b.dataset.v,ok=!t||norm((APP_NOME[v]||b.textContent)+" "+((BAND[v]&&BAND[v][1])||"")).includes(t);b.classList.toggle("sb-x",!ok);if(ok&&!b.hidden&&!b.closest(".dk-g").hidden)n++;});
-    list.querySelectorAll(".dk-g").forEach(g=>g.classList.toggle("sb-vazio",!!t&&![...g.querySelectorAll("button[data-v]")].some(b=>!b.hidden&&!b.classList.contains("sb-x"))));
-    $("sb-none").hidden=!t||n>0;if(!t&&S.cur)sel(S.cur);}
+    list.querySelectorAll("button[data-v]").forEach(b=>{const v=b.dataset.v,ok=!t||norm((APP_NOME[v]||b.textContent)+" "+((BAND[v]&&BAND[v][1])||"")).includes(t);b.classList.toggle("sb-x",!ok);if(ok&&!b.hidden)n++;});
+    list.querySelectorAll(".s2-sec").forEach(s=>s.classList.toggle("vazio",!!t&&!vis(s).some(b=>!b.classList.contains("sb-x"))));$("sb-none").hidden=!t||n>0;}
   $("sb-q").oninput=filtra;
   $("sb-q").onkeydown=e=>{if(e.key==="Escape"){$("sb-q").value="";filtra();$("sb-q").blur();}else if(e.key==="Enter"){const b=[...list.querySelectorAll("button[data-v]")].find(x=>!x.hidden&&!x.classList.contains("sb-x")&&!x.closest(".dk-g").hidden);if(b){b.click();$("sb-q").value="";filtra();}}};
-  /* botões do trilho */
-  $("sb-k").onclick=()=>sbPaleta();
-  $("sb-col").onclick=()=>menuOculto(!R.classList.contains("dk-off"));
-  $("sb-av").onclick=()=>{const u=$("dk-u-id");if(u)u.click();};
-  $("sb-out").onclick=()=>{const o=$("dk-out");if(o)o.click();};
-  /* topo: botão de busca */
+  list.addEventListener("click",e=>{if(e.target.closest("button[data-v]")&&$("sb-q").value){$("sb-q").value="";filtra();}});
+  $("s2-col").onclick=()=>menuOculto(!R.classList.contains("dk-off"));
   const ha=document.querySelector(".hd-act");if(ha&&!$("sb-kh")){ha.insertAdjacentHTML("afterbegin",'<button type="button" class="sb-kbtn" id="sb-kh" aria-label="Buscar tela">'+SB_SVG.busca+'<span>Buscar tela…</span><kbd>Ctrl K</kbd></button>');$("sb-kh").onclick=()=>sbPaleta();}
-  const st=document.createElement("style");st.textContent="html.desk nav.sb .dk-g.sb-vazio{display:none!important}";document.head.appendChild(st);
 })();
 /* ---------- celular: ícones na barra flutuante e menu com busca ---------- */
 (function(){const R=document.documentElement;if(!R.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
