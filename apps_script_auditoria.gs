@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 98)
+ * Auditoria STA – Santa Therezinha (versão 99)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -600,9 +600,6 @@ function doPost(e) {
     try {
       if (!misLinkOk(dados.k)) return resposta({ ok: false, erro: 'Link inválido ou desativado. Peça o link atualizado ao gestor.', link: false });
       if (dados.acao === 'mis_link_ver') return resposta({ ok: true, setores: SETORES_MIS });
-      const ch = CacheService.getScriptCache(), kk = 'mislk_' + Utilities.formatDate(new Date(), 'GMT', 'yyyyMMddHHmm'), q = +(ch.get(kk) || 0);
-      if (q > 30) return resposta({ ok: false, erro: 'Muitos envios em sequência. Tente de novo em 1 minuto.' });
-      ch.put(kk, String(q + 1), 120);
       const mat = String(dados.resp_mat || '').replace(/\D/g, '').slice(0, 12), nome = String(nomeDaMatricula(mat) || dados.resp_nome || '').trim().toUpperCase().slice(0, 80);
       if (!mat || !nome) return resposta({ ok: false, erro: 'Informe sua matrícula e seu nome.' });
       const m = dados.missao || {}; m.Status = 'Aguardando aprovação';
@@ -696,12 +693,12 @@ function doPost(e) {
       try { return resposta(rotSalvar(dados.rotina, dados.data, dados.linhas || [], dados.arquivo || '', sessao)); } finally { lkr.releaseLock(); }
     } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
   }
-  if (['mis_ler', 'mis_salvar', 'mis_excluir', 'mis_link', 'mis_link_novo', 'mis_status'].indexOf(dados.acao) >= 0) {
+  if (['mis_ler', 'mis_salvar', 'mis_excluir', 'mis_link', 'mis_status'].indexOf(dados.acao) >= 0) {
     const pm = function (x) { return sessao.permissoes.indexOf(x) >= 0; };
     if (!(pm('aud_adm') || pm('aud_mis') || pm('ce_gest') || GESTORES_APP.indexOf(String(sessao.matricula)) >= 0 || APROVADORES_MIS.indexOf(String(sessao.matricula)) >= 0)) return resposta({ ok: false, erro: 'Sem permissão de Missões Logísticas (aud_mis).' });
     try {
       if (dados.acao === 'mis_ler') return resposta(Object.assign({ ok: true }, lerAba(abrirPlanilha(), ABA_MIS, COLS_MIS)));
-      if (dados.acao === 'mis_link' || dados.acao === 'mis_link_novo') return resposta({ ok: true, k: misLinkChave(dados.acao === 'mis_link_novo') });
+      if (dados.acao === 'mis_link') return resposta({ ok: true, k: misLinkChave() });
       const lkm = LockService.getScriptLock(); lkm.waitLock(30000);
       try { return resposta(dados.acao === 'mis_salvar' ? misSalvar(dados.missao || {}, sessao) : dados.acao === 'mis_status' ? misStatus(String(dados.id || ''), String(dados.status || ''), String(dados.obs || ''), sessao) : misExcluir(String(dados.id || ''), sessao)); } finally { lkm.releaseLock(); }
     } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
@@ -872,7 +869,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 98, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 99, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }
@@ -1512,11 +1509,11 @@ function misSalvar(m, sessao, origem) {
   misParticipantes(id, P.map(function (p) { return { ID_Missao: id, Data: o.Data, Missao: nome, Setor: o.Setor, Status: st, Matricula: p.mat, Nome: p.nome, Funcao: p.fun, Valor: p.v, Atualizado_Em: quando }; }));
   return { ok: true, missao: o };
 }
-/* chave secreta do link público de missões (fica só nas propriedades do script; “gerar novo link” invalida o anterior) */
-function misLinkChave(novo) {
+/* link público de missões: chave ÚNICA e FIXA, criada uma única vez e guardada nas propriedades do script (não muda ao reimplantar, não expira, sem limite de envios) */
+function misLinkChave() {
   const P = PropertiesService.getScriptProperties();
   let k = P.getProperty('MIS_LINK_K');
-  if (!k || novo) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 20); P.setProperty('MIS_LINK_K', k); }
+  if (!k) { const lk = LockService.getScriptLock(); lk.waitLock(20000); try { k = P.getProperty('MIS_LINK_K'); if (!k) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 20); P.setProperty('MIS_LINK_K', k); } } finally { lk.releaseLock(); } }
   return k;
 }
 function misLinkOk(k) { const a = PropertiesService.getScriptProperties().getProperty('MIS_LINK_K'); return !!a && String(k || '') === a; }

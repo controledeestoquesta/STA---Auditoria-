@@ -74,7 +74,7 @@ function render(){const tot=M.P.reduce((s,p)=>s+(+p.v||0),0),eu=pessoa(M.resp.ma
   '<div class="card"><h2>Equipe <small>'+M.P.length+' pessoa(s)</small></h2><div class="f srch" id="f-eq"><span class="lbl">Adicionar colaborador (matrícula ou nome)</span><input class="in" id="q" autocomplete="off" placeholder="Digite a matrícula ou o nome"><div class="sug" id="sug" hidden></div><div class="em">Inclua pelo menos um colaborador.</div></div>'+
   (M.P.length?'<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Código</th><th>Nome</th><th class="hide-m">Função</th><th>Valor</th><th></th></tr></thead><tbody>'+M.P.map((p,i)=>'<tr><td>'+esc(p.mat)+'</td><td><b>'+esc(p.nome)+'</b></td><td class="hide-m">'+esc(p.fun||"—")+'</td><td><input class="in" data-pv="'+i+'" inputmode="decimal" value="'+String(p.v).replace(".",",")+'"></td><td><button type="button" class="x" data-px="'+i+'" aria-label="Remover">✕</button></td></tr>').join("")+'</tbody></table></div>':'<p class="note">Nenhum colaborador na equipe ainda.</p>')+
   '<div class="tot"><span>Total da missão</span><b>'+BRL.format(tot)+'</b></div></div>'+
-  '<button type="button" class="save" id="env">Enviar missão para o portal</button><p class="note" style="text-align:center">A missão chega ao portal <b>aguardando aprovação</b> do sub gerente, gerente, Mateus ou Wagner.</p>'+histHTML();
+  filaHTML()+'<button type="button" class="save" id="env">Enviar missão para o portal</button><p class="note" style="text-align:center">A missão chega ao portal <b>aguardando aprovação</b> do sub gerente, gerente, Mateus ou Wagner.</p>'+histHTML();
   bind();}
 function histHTML(){const H=st.get("mis_lk_hist",[]);return H.length?'<div class="card hist" style="margin-top:12px"><h2>Enviadas deste aparelho</h2>'+H.slice(0,10).map(h=>'<div><b>'+esc(h.m)+' · '+esc(h.d)+'</b><span>'+h.n+' pessoa(s) · '+BRL.format(h.t)+'</span></div>').join("")+'</div>':"";}
 function le(){M.missao=$("mis").value.trim();M.data=$("dt").value;M.desc=$("ds").value.trim();}
@@ -99,13 +99,22 @@ async function enviar(){le();const bad=[];const mark=(id,c)=>{$(id).classList.to
   const tot=M.P.reduce((s,p)=>s+(+p.v||0),0);if(!confirm("Enviar a missão “"+M.missao+"” ("+br(M.data)+")?\n"+M.setor+" · "+M.P.length+" pessoa(s) · "+BRL.format(tot)))return;
   const b=$("env");b.disabled=true;b.textContent="Enviando…";const d=new Date();
   const id="MIS-"+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+"-L"+Math.random().toString(36).slice(2,6);
-  try{const p=pessoa(M.resp.mat);st.set("mis_lk_resp",{mat:M.resp.mat,nome:p[1]});
-    const j=await post({acao:"mis_link_enviar",resp_mat:M.resp.mat,resp_nome:p[1],missao:{ID_Missao:id,Data:br(M.data),Missao:M.missao,Setor:M.setor,Descricao:M.desc,Valor_Padrao:M.valor,participantes:M.P.map(x=>({mat:x.mat,nome:x.nome,fun:x.fun,v:x.v}))}});
-    const H=st.get("mis_lk_hist",[]);H.unshift({m:M.missao,d:br(M.data),n:M.P.length,t:tot,id});st.set("mis_lk_hist",H.slice(0,30));
-    feito(j.missao||{},tot);}
-  catch(e){b.disabled=false;b.textContent="Enviar missão para o portal";toast(e.message||"Sem conexão. Tente de novo.");if(e.j&&e.j.link===false)bloqueado(e.message);}}
-function feito(o,tot){const P=M.P.slice();
-  $("app").innerHTML='<div class="card ok-box"><div class="ok-ic">✓</div><h2 style="font-size:1.3rem">Missão enviada ao portal</h2><p class="note">A gestão já vê a missão em <b>Missões Logísticas</b>.</p></div>'+
+  const p=pessoa(M.resp.mat);st.set("mis_lk_resp",{mat:M.resp.mat,nome:p[1]});
+  const pl={acao:"mis_link_enviar",resp_mat:M.resp.mat,resp_nome:p[1],missao:{ID_Missao:id,Data:br(M.data),Missao:M.missao,Setor:M.setor,Descricao:M.desc,Valor_Padrao:M.valor,participantes:M.P.map(x=>({mat:x.mat,nome:x.nome,fun:x.fun,v:x.v}))}};
+  const hist=()=>{const H=st.get("mis_lk_hist",[]);H.unshift({m:M.missao,d:br(M.data),n:M.P.length,t:tot,id});st.set("mis_lk_hist",H.slice(0,30));};
+  try{const j=await post(pl);hist();feito(j.missao||{ID_Missao:id},tot,false);}
+  catch(e){if(e.j){b.disabled=false;b.textContent="Enviar missão para o portal";toast(e.message);if(e.j.link===false)bloqueado(e.message);return;}
+    /* sem internet / portal fora do ar: guarda no aparelho e envia sozinho quando a conexão voltar */
+    const F=st.get("mis_lk_fila",[]);F.push(pl);st.set("mis_lk_fila",F);hist();feito({ID_Missao:id},tot,true);}}
+/* fila de envios pendentes (missões montadas sem internet) */
+let FILA_OCUP=false;
+async function enviaFila(){if(FILA_OCUP)return;const F=st.get("mis_lk_fila",[]);if(!F.length)return;FILA_OCUP=true;let ok=0;const resto=[];
+  for(const pl of F){try{await post(pl);ok++;}catch(e){if(e.j&&/já foi enviada/i.test(e.message||""))ok++;else resto.push(pl);}}
+  st.set("mis_lk_fila",resto);FILA_OCUP=false;if(ok)toast(ok+" missão(ões) guardada(s) foram enviadas ao portal.");const f=$("fila");if(f)f.outerHTML=filaHTML();}
+function filaHTML(){const n=st.get("mis_lk_fila",[]).length;return '<div id="fila">'+(n?'<div class="card" style="border-color:#FCD34D;background:#FFFBEB;color:#92400E;font-weight:700">⏳ '+n+' missão(ões) guardada(s) neste aparelho, esperando internet para ir ao portal. O envio é automático.</div>':'')+'</div>';}
+window.addEventListener("online",()=>setTimeout(enviaFila,800));setInterval(enviaFila,30000);
+function feito(o,tot,fila){const P=M.P.slice();
+  $("app").innerHTML=(fila?'<div class="card ok-box" style="border-color:#FCD34D"><div class="ok-ic" style="background:#FEF3C7;color:#B45309">⏳</div><h2 style="font-size:1.3rem">Missão guardada no aparelho</h2><p class="note">Sem conexão agora. Ela será enviada ao portal <b>automaticamente</b> assim que a internet voltar — não precisa montar de novo.</p></div>':'<div class="card ok-box"><div class="ok-ic">✓</div><h2 style="font-size:1.3rem">Missão enviada ao portal</h2><p class="note">A gestão já vê a missão em <b>Missões Logísticas</b>, aguardando aprovação.</p></div>')+
   '<div class="card"><h2>'+esc(M.missao)+' <small>'+esc(br(M.data))+' · '+esc(M.setor)+'</small></h2>'+(M.desc?'<p class="note" style="margin:0 0 8px">'+esc(M.desc)+'</p>':'')+
   '<div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Código</th><th>Nome</th><th class="hide-m">Função</th><th style="text-align:right">Valor</th></tr></thead><tbody>'+P.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(p.mat)+'</td><td><b>'+esc(p.nome)+'</b></td><td class="hide-m">'+esc(p.fun||"—")+'</td><td style="text-align:right;white-space:nowrap">'+BRL.format(p.v)+'</td></tr>').join("")+'</tbody></table></div>'+
   '<div class="tot"><span>Total · '+P.length+' pessoa(s)</span><b>'+BRL.format(tot)+'</b></div><p class="note">Montada por '+esc(M.resp.nome||"")+' ('+esc(M.resp.mat)+') · documento '+esc(o.ID_Missao||"")+'</p></div>'+
@@ -114,8 +123,10 @@ function feito(o,tot){const P=M.P.slice();
 function bloqueado(t){$("app").innerHTML='<div class="card blk"><h2>Link indisponível</h2><p class="note">'+esc(t||"Este link não é válido.")+'</p></div>';}
 (async()=>{if(!K){bloqueado("Este endereço precisa do link completo enviado pela gestão.");return;}
   const [v]=await Promise.all([post({acao:"mis_link_ver"}).catch(e=>e),carregaBase()]);
-  if(v instanceof Error){if(v.j&&v.j.link===false){bloqueado(v.message);return;}toast("Sem conexão com o portal agora. Você pode montar a missão e enviar quando a internet voltar.");}
-  const p=pessoa(M.resp.mat);if(p)M.resp.nome=p[1];render();})();
+  if(v instanceof Error){if(v.j&&v.j.link===false){bloqueado(v.message);return;}toast("Sem conexão com o portal agora. Pode montar a missão: ela fica guardada e vai sozinha quando a internet voltar.");}
+  const p=pessoa(M.resp.mat);if(p)M.resp.nome=p[1];render();setTimeout(enviaFila,1500);
+  /* deixa a página e a base de funcionários guardadas no aparelho para abrir mesmo com internet ruim */
+  try{if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});}catch(e){}})();
 </script>
 </body>
 </html>
