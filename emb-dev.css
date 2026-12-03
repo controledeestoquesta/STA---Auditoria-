@@ -1,0 +1,25 @@
+/* pele do portal — gerado */
+html.pk{--navy:var(--p-brand-bg);--blue:var(--p-brand);--pale:color-mix(in srgb,var(--p-brand) 28%,var(--p-surface));--ice:var(--p-soft);--mist:var(--p-bg);--line:var(--p-line);--ink:var(--p-ink);--muted:var(--p-muted);--redbg:color-mix(in srgb,#C93838 16%,var(--p-surface));--greenbg:color-mix(in srgb,#1E8A57 16%,var(--p-surface))}
+html.pk body{background:var(--p-surface)}
+html.pk body{background:var(--p-surface)}
+html.pk .f select{background:var(--p-surface)}
+html.pk .seg{background:var(--p-surface)}
+html.pk .k.hl .d.bad{background:color-mix(in srgb,#F6D3D3 30%,var(--p-surface))}
+html.pk .k.hl .d.good{background:color-mix(in srgb,#CFEBDD 30%,var(--p-surface))}
+html.pk .pbar .pr{background:repeating-linear-gradient(135deg,#7FAFF2 0 5px,color-mix(in srgb,var(--p-brand) 30%,var(--p-surface)) 5px 10px)}
+html.pk .hm td.na{color:var(--p-muted)}
+html.pk .hscale i{background:linear-gradient(90deg,#1E8A57,var(--p-bg) 50%,#C93838)}
+html.pk,html.pk body{background:transparent!important;font-family:"Plus Jakarta Sans","Segoe UI",Roboto,Arial,sans-serif!important;color:var(--p-ink)}
+html.pk{color-scheme:var(--p-scheme)}
+html.pk input,html.pk select,html.pk textarea{background:var(--p-surface);color:var(--p-ink);border-color:var(--p-line)}
+html.pk [style*="#30455F"]{color:var(--p-muted)!important}
+html.pk ::placeholder{color:var(--p-muted);opacity:.8}
+html.pk svg text{fill:currentColor}
+html.pk .top{background:var(--p-surface)!important;color:var(--p-ink)!important;border:1px solid var(--p-line);border-radius:16px;margin:0 0 12px;box-shadow:var(--p-sh)}
+html.pk .top img{display:none}html.pk .top h1,html.pk .top h1 small{color:var(--p-ink)!important}html.pk .top h1 small{color:var(--p-muted)!important}
+html.pk .top button,html.pk .top .btn,html.pk .top label{background:var(--p-brand)!important;color:#fff!important;border-color:transparent!important;border-radius:10px}
+html.pk body{padding:0!important}
+html.pk .bar{background:var(--p-surface)!important;border:1px solid var(--p-line);border-radius:16px;position:static;backdrop-filter:none}
+html.pkd [fill="#0A3D91"]{fill:#6F98FF}html.pkd [fill="#C9DAF5"]{fill:#33466E}html.pkd [fill="#9DBDF0"]{fill:#86A8EE}html.pkd [stroke="#0A3D91"]{stroke:#6F98FF}
+html.pkd text[fill="#5B6A84"]{fill:#93A2BC}
+

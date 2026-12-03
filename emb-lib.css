@@ -1,0 +1,42 @@
+/* pele do portal — gerado */
+html.pk{--brand:var(--p-brand-bg);--brand-2:var(--p-brand);--brand-ink:var(--p-brand-tx);--sky:var(--p-soft);--mist:var(--p-bg);--line:var(--p-line);--line-2:var(--p-line);--ink:var(--p-ink);--muted:var(--p-muted);--white:var(--p-surface);--ok-bg:color-mix(in srgb,#1D7A55 16%,var(--p-surface));--bad-bg:color-mix(in srgb,#B23A3A 16%,var(--p-surface));--font:"Plus Jakarta Sans","Segoe UI",Roboto,Arial,sans-serif}
+html.pk :focus-visible{outline:3px solid var(--p-line)}
+html.pk label.f{color:var(--p-ink)}
+html.pk .btn-soft:hover{background:color-mix(in srgb,var(--p-brand) 30%,var(--p-surface))}
+html.pk .btn-ghost:hover{border-color:var(--p-line)}
+html.pk .btn-danger{border:1.5px solid var(--p-line)}
+html.pk nav.tabs button[aria-current="page"]{background:var(--p-surface)}
+html.pk .who .avatar{background:var(--p-surface)}
+html.pk .dd{background:var(--p-surface)}
+html.pk .seg button[aria-checked="true"]{background:var(--p-surface)}
+html.pk .tag.mot{background:color-mix(in srgb,#FFF1D6 30%,var(--p-surface))}
+html.pk .tbl tr:hover td{background:var(--p-surface)}
+html.pk .chk{color:var(--p-ink)}
+html.pk .sig-pad{border:2px dashed var(--p-line);background:var(--p-surface)}
+html.pk .modal-card{background:var(--p-surface)}
+html.pk .doc{color:var(--p-ink);background:var(--p-surface)}
+html.pk .doc-head .t .d{color:var(--p-muted)}
+html.pk .doc-info{border:1px solid var(--p-line)}
+html.pk .doc-info div{border-bottom:1px solid var(--p-line)}
+html.pk .doc-info div:nth-child(odd){border-right:1px solid var(--p-line)}
+html.pk .doc-info small{color:var(--p-muted)}
+html.pk .doc th{background:color-mix(in srgb,var(--p-brand) 30%,var(--p-surface));border:1px solid var(--p-line)}
+html.pk .doc td{border:1px solid var(--p-line)}
+html.pk .doc .obs{border:1px solid var(--p-line)}
+html.pk .doc .obs small{color:var(--p-muted)}
+html.pk .doc .sig .ln{border-top:1.5px solid var(--p-brand)}
+html.pk .doc .sig span{color:var(--p-muted)}
+html.pk .doc .foot{border-top:1px solid var(--p-line);color:var(--p-muted)}
+@media print{html.pk body{background:var(--p-surface)}}
+html.pk,html.pk body{background:transparent!important;font-family:"Plus Jakarta Sans","Segoe UI",Roboto,Arial,sans-serif!important;color:var(--p-ink)}
+html.pk{color-scheme:var(--p-scheme)}
+html.pk input,html.pk select,html.pk textarea{background:var(--p-surface);color:var(--p-ink);border-color:var(--p-line)}
+html.pk [style*="#30455F"]{color:var(--p-muted)!important}
+html.pk ::placeholder{color:var(--p-muted);opacity:.8}
+html.pk svg text{fill:currentColor}
+html.pk header.top{background:var(--p-surface)!important;color:var(--p-ink)!important;border:1px solid var(--p-line);border-radius:16px;margin:0 0 12px;top:0!important;box-shadow:var(--p-sh)}
+html.pk .top-in img,html.pk header.top .who{display:none!important}
+html.pk header.top .tabs button{color:var(--p-muted)!important;background:transparent!important;border-radius:10px;font-weight:700}
+html.pk header.top .tabs button[aria-current="page"]{background:var(--p-soft)!important;color:var(--p-brand-tx)!important;box-shadow:inset 0 -2px 0 var(--p-brand)}
+html.pk main{padding-top:0!important}
+
