@@ -12,7 +12,7 @@ function loadP(txt,lista){const ant=new Map(),antU=new Map(),antD=new Map();P.co
     P.comp.push(cp==null||cp===""?(ant.get(c)||""):lista&&/^\d+$/.test(cp)?(lista[+cp]||ant.get(c)||""):cp);});}
 const compradorDe=cod=>{const k=pIdx.get(String(cod||"").replace(/^0+/,""))??pIdx.get(String(cod||""));const v=k!=null&&P.comp[k]?String(P.comp[k]).trim():"";if(!/^\d+$/.test(v))return v;/* 286 antiga: veio o código do comprador em vez do nome */let n="";try{n=ceNomeMat(v);}catch(e){}return n&&n!==v?n:"Comprador cód. "+v;};
 const E={id:[],cod:[],qt:[],pt:[],pk:[],dp:[]}, eIdx=new Map(), eByProd=new Map();
-function loadE(txt){E.id.length=E.cod.length=E.qt.length=E.pt.length=E.pk.length=E.dp.length=0;eIdx.clear();eByProd.clear();
+function loadE(txt){E.v=(E.v||0)+1;E.id.length=E.cod.length=E.qt.length=E.pt.length=E.pk.length=E.dp.length=0;eIdx.clear();eByProd.clear();
   txt.split("\n").forEach(l=>{if(!l)return;const [id,c,q,pk,dp]=l.split("\t");if(!id||eIdx.has(id))return;const i=E.id.length;E.id.push(id);E.pk.push(pk||"");E.dp.push(dp||"");E.cod.push(c||"");E.qt.push(parseInt(q,10)||0);E.pt.push(id.split("-"));eIdx.set(id,i);if(c&&!eByProd.has(c))eByProd.set(c,i);});}
 loadP(RAW.p,RAW.pc);loadE(RAW.e);
 /* PK_END e departamento da 8022 original: usados quando a 8022 do aparelho foi importada sem essas colunas */
@@ -532,7 +532,8 @@ function paintBases(){if($("bs-n")){$("bs-n").textContent=(typeof SOBRAS!=="unde
     $("br-n").textContent=ROTINA.length.toLocaleString("pt-BR");const ds=[...new Set(ROTINA.map(a=>a[0]).filter(Boolean))].sort();$("br-src").textContent=ROTINA.length?(ROTINFO&&ROTINFO.nome?ROTINFO.nome+" · ":"")+(ds.length?ds[0].split("-").reverse().join("/")+(ds.length>1?" a "+ds[ds.length-1].split("-").reverse().join("/"):""):""):"Nenhuma rotina carregada";}
   $("b286-n").textContent=P.cod.length.toLocaleString("pt-BR");$("b8022-n").textContent=E.id.length.toLocaleString("pt-BR");
   $("b286-src").textContent=BASEINFO.p?"Atualizada em "+fmtWhen(BASEINFO.p.ts)+" ("+BASEINFO.p.nome+")":"Base original do formulário";
-  $("b8022-src").textContent=BASEINFO.e?"Atualizada em "+fmtWhen(BASEINFO.e.ts)+" ("+BASEINFO.e.nome+")":"Base original do formulário";paintSync();}
+  $("b8022-src").textContent=BASEINFO.e?"Atualizada em "+fmtWhen(BASEINFO.e.ts)+" ("+BASEINFO.e.nome+")"+(BASEINFO.e.versao?" · publicada para todos"+(BASEINFO.e.por?" por "+String(BASEINFO.e.por).replace(/\s*\(\d+\)$/,""):""):" · só neste aparelho"):"Base original do formulário";
+  if(BASEINFO.p&&$("b286-src"))$("b286-src").textContent+=BASEINFO.p.versao?" · publicada para todos":" · só neste aparelho";paintSync();}
 async function onBaseFile(kind,input){const file=input.files[0];input.value="";if(!file)return;const msg=$(kind==="p"?"b286-msg":"b8022-msg");
   msg.style.color="";msg.textContent="Lendo "+file.name+"… isso pode levar alguns segundos.";
   await new Promise(r=>setTimeout(r,50));
@@ -541,16 +542,33 @@ async function onBaseFile(kind,input){const file=input.files[0];input.value="";i
     if(kind==="p"){loadP(txt);}else{loadE(txt);refreshRuas();}
     BASEINFO[kind]=info;try{await IDB.set("base_"+kind,{txt,info});}catch(e){}
     try{await cvLoad();if(CV.pick||CV.aero){CV.sh=null;CV._e=null;CV.calc=null;setTimeout(cvPub,600);}}catch(e){}/* republica as curvas com a 8022/286 nova */
-    const n=kind==="p"?P.cod.length:E.id.length;msg.textContent="Base atualizada: "+n.toLocaleString("pt-BR")+(kind==="p"?" itens.":" endereços.");paintBases();paint();toast("Base "+(kind==="p"?"286":"8022")+" atualizada.");
+    const n=kind==="p"?P.cod.length:E.id.length,qual=kind==="p"?"286":"8022",un=n.toLocaleString("pt-BR")+(kind==="p"?" itens":" endereços");msg.textContent="Base atualizada neste aparelho: "+un+". Publicando para todos…";paintBases();paint();try{if($("v-sct")&&!$("v-sct").hidden)sctRender();}catch(e){}
+    basePublicar(kind,txt,info).then(pj=>{if(pj){info.versao=pj.versao;info.por=pj.por||"";info.em=pj.em||"";BASEINFO[kind]=info;IDB.set("base_"+kind,{txt,info}).catch(()=>{});msg.textContent="✓ Base "+qual+" publicada para todos: "+un+". Os outros aparelhos recebem sozinhos em instantes.";toast("Base "+qual+" publicada para todos.");}
+      else{msg.style.color="var(--alert)";msg.textContent="Base atualizada só neste aparelho ("+un+"). Não consegui publicar para todos: confira a internet e a versão do Apps Script (101).";}paintBases();});
   }catch(e){msg.style.color="var(--alert)";msg.textContent=(e&&e.message)||"Não foi possível ler o arquivo.";}}
+/* bases 8022 e 286 compartilhadas: quem importa publica; todos os aparelhos recebem a versão nova sozinhos (ao entrar, ao voltar ao app e a cada 3 min) */
+const BASE_PN={e:"b8022",p:"b286"};
+async function basePublicar(kind,txt,info){if(DEMO||!LOGIN||!navigator.onLine)return null;try{const z=await rzZip({txt,nome:info.nome,ts:info.ts});const j=await ppPost({acao:"painel_salvar",painel:BASE_PN[kind],dados:Object.assign(z,{nome:info.nome,ts:info.ts})});return j&&j.ok&&j.versao?j:null;}catch(e){return null;}}
+let BASE_SYNC=false;
+async function baseSync(){if(BASE_SYNC||DEMO||!LOGIN||!navigator.onLine)return;BASE_SYNC=true;
+  try{for(const kind of ["e","p"]){try{const v=await ppPost({acao:"painel_ver",painel:BASE_PN[kind]}),B=BASEINFO[kind];if(!v||!v.versao)continue;
+      if(B&&B.versao&&B.versao>=v.versao)continue;if(B&&!B.versao&&B.ts>v.versao)continue;/* importada aqui depois da publicada: mantém */
+      const j=await ppPost({acao:"painel_ler",painel:BASE_PN[kind]});if(!j||!j.dados)continue;const d=await rzUnzip(j.dados);if(!d||!d.txt)continue;
+      await baseAplicar(kind,d.txt,{ts:d.ts||j.versao,nome:d.nome||"",versao:j.versao,por:j.por||"",em:j.em||""});
+      toast("Base "+(kind==="e"?"8022 (endereços)":"286 (produtos)")+" atualizada"+(j.por?" por "+String(j.por).replace(/\s*\(\d+\)$/,""):"")+".");}catch(e){}}}
+  finally{BASE_SYNC=false;}}
+async function baseAplicar(kind,txt,info){if(kind==="p")loadP(txt);else{loadE(txt);refreshRuas();}BASEINFO[kind]=info;try{await IDB.set("base_"+kind,{txt,info});}catch(e){}
+  try{paintBases();}catch(e){}try{paint();}catch(e){}try{if($("v-sct")&&!$("v-sct").hidden)sctRender();}catch(e){}}
+setInterval(()=>{if(!document.hidden)baseSync();},3*60e3);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(baseSync,800);});
 $("b286-file").addEventListener("change",e=>onBaseFile("p",e.target));
 $("b8022-file").addEventListener("change",e=>onBaseFile("e",e.target));
 $("b-reset").onclick=async()=>{if(!confirm("Voltar às bases originais do formulário?"))return;loadP(RAW.p,RAW.pc);loadE(RAW.e);refreshRuas();BASEINFO={p:null,e:null};
   loadC(RAW.c);aplicarExtras();reposRotina();BASEINFO.c=null;
   try{await IDB.rm("base_p");await IDB.rm("base_e");await IDB.rm("base_c");}catch(e){}$("b286-msg").textContent="";$("b8022-msg").textContent="";paintBases();toast("Bases originais restauradas.");};
 (async()=>{
-  try{const bp=await IDB.get("base_p");if(bp&&bp.txt){loadP(bp.txt);BASEINFO.p=bp.info;}}catch(e){}
-  try{const be=await IDB.get("base_e");if(be&&be.txt){loadE(be.txt);refreshRuas();BASEINFO.e=be.info;}}catch(e){}
+  try{const bp=await IDB.get("base_p");if(bp&&bp.txt&&!(BASEINFO.p&&BASEINFO.p.versao)){loadP(bp.txt);BASEINFO.p=bp.info;}}catch(e){}
+  try{const be=await IDB.get("base_e");if(be&&be.txt&&!(BASEINFO.e&&BASEINFO.e.versao)){loadE(be.txt);refreshRuas();BASEINFO.e=be.info;}}catch(e){}
   try{const all=await IDB.all();(all||[]).forEach(r=>HIST.set(r.ID_Auditoria,r));}catch(e){}
   if(!(window.claude&&typeof window.claude.use==="function")&&queue.length){for(const x of queue){x.rec._sheet=false;await histPut(x.rec);}queue=[];saveQueue();}
   paintBases();renderRecords();sheetSync();
@@ -4556,7 +4574,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","pp"]],["Controle de Estoque",["rot","lib","curva","curvaa","shl","vales","cvl","mis"]],["Subsetores de Controle de Estoque",["dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Controle de Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros","painel"]],["Recebimento",["rcha"]],["Início",["inicio"]],["Sistema",["bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v237</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v238</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -4644,7 +4662,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v237</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v238</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -7353,8 +7371,8 @@ const sctIso=s=>{const d=rotDt(s);return d?bxDia(d.getTime()):"";};
 const sctNum=v=>{const n=ceParse(v);return n==null||isNaN(n)?0:n;};
 /* todos os endereços do item na base (picking primeiro) */
 const SCT_EC=new Map();
-function sctEnds(cod){cod=String(cod||"").replace(/^0+/,"");if(SCT_EC.has(cod))return SCT_EC.get(cod);const pk=eByProd.get(cod),L=[];
-  E.cod.forEach((c,i)=>{if(String(c||"").replace(/^0+/,"")!==cod)return;const p=E.pt[i]||[],lb=["Rua","Prédio","Nível","Apto"];L.push({id:E.id[i],pk:i===pk,qt:E.qt[i]||0,txt:p.map((x,j)=>(lb[j]||"")+" "+(/^\d+$/.test(x)?String(+x):x)).join(" · ")});});
+function sctEnds(cod){if(SCT_EC._v!==E.v){SCT_EC.clear();SCT_EC._v=E.v;}cod=String(cod||"").trim().replace(/\.0+$/,"").replace(/^0+/,"");if(SCT_EC.has(cod))return SCT_EC.get(cod);const pk=eByProd.get(cod),L=[];
+  E.cod.forEach((c,i)=>{if(String(c||"").trim().replace(/^0+/,"")!==cod)return;const p=E.pt[i]||[],lb=["Rua","Prédio","Nível","Apto"];L.push({id:E.id[i],pk:i===pk,qt:E.qt[i]||0,txt:p.map((x,j)=>(lb[j]||"")+" "+(/^\d+$/.test(x)?String(+x):x)).join(" · ")});});
   L.sort((a,b)=>(b.pk-a.pk)||a.id.localeCompare(b.id));SCT_EC.set(cod,L);return L;}
 function sctUpc(cod){const L=sctEnds(cod);const x=L.find(e=>e.qt)||{};return x.qt||0;}
 const sctPend=r=>r.Contagem_Status!=="Contada"&&!/n[aã]o autorizada/i.test(r.Resultado||"");
@@ -7931,6 +7949,6 @@ function chmBind(k,box){const src=CHM_SRC[k],S=chmS(k),on=(s,f)=>box.querySelect
     on("[data-chmer]",b=>b.onclick=()=>{const eq=src.eq(),i=eq.findIndex(x=>x.mat===b.dataset.chmer);if(i<0||!confirm("Remover "+eq[i].nome+" da equipe?"))return;eq.splice(i,1);R();});
     on('[data-chm="eqSave"]',b=>b.onclick=async()=>{b.disabled=true;await src.salvarEq(src.eq());b.disabled=false;R();});}}
 function rcAbrir(){chmRender("rec");rcCarregar(false);}
-if(!DEMO&&!LOGIN){mostrarLogin();}else{if(!DEMO&&LOGIN.mat){auditor=LOGIN.mat;store.set("audcd_auditor",auditor);try{paintWho();}catch(e){}setTimeout(()=>sheetSync(),400);setTimeout(()=>{if(SHEET_URL&&navigator.onLine)carregarFech(false);},3000);}go((location.hash||"").slice(1)||"inicio");setTimeout(revalidar,800);setTimeout(carregarApoio,1500);setTimeout(()=>novMostrar(),2500);}
+if(!DEMO&&!LOGIN){mostrarLogin();}else{if(!DEMO&&LOGIN.mat){auditor=LOGIN.mat;store.set("audcd_auditor",auditor);try{paintWho();}catch(e){}setTimeout(()=>sheetSync(),400);setTimeout(()=>baseSync(),1200);setTimeout(()=>{if(SHEET_URL&&navigator.onLine)carregarFech(false);},3000);}go((location.hash||"").slice(1)||"inicio");setTimeout(revalidar,800);setTimeout(carregarApoio,1500);setTimeout(()=>novMostrar(),2500);}
 
 })();
