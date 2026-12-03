@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 99)
+ * Auditoria STA – Santa Therezinha (versão 100)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -730,6 +730,19 @@ function doPost(e) {
     catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
     finally { lkp.releaseLock(); }
   }
+  if (['chr_ler', 'chr_salvar', 'chr_cfg'].indexOf(dados.acao) >= 0) {
+    const pr = function (x) { return sessao.permissoes.indexOf(x) >= 0; };
+    const gest = pr('aud_adm') || pr('ce_gest') || pr('rec_gest');
+    if (!(gest || pr('rec_cha'))) return resposta({ ok: false, erro: 'Sem permissão da chamada do Recebimento (rec_cha).' });
+    if (dados.acao === 'chr_cfg' && !gest) return resposta({ ok: false, erro: 'Só a gestão do Recebimento (rec_gest) monta a equipe.' });
+    const lkr = LockService.getScriptLock(); lkr.waitLock(30000);
+    try {
+      if (dados.acao === 'chr_ler') return resposta(Object.assign({ ok: true, config: comLer(['rec_config']).valores.rec_config || null, gestao: gest }, lerAba(abrirPlanilha(), ABA_CHAMADA_REC, CAMPOS_CHAMADA)));
+      if (dados.acao === 'chr_cfg') return resposta(comSalvar('rec_config', dados.valor, sessao));
+      return resposta(chaSalvar(dados.data, dados.registros || [], sessao, ABA_CHAMADA_REC));
+    } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
+    finally { lkr.releaseLock(); }
+  }
   if (['com_ler', 'com_salvar', 'com_aj', 'cha_ler', 'cha_salvar', 'cl_ler', 'cl_salvar', 'cl_excluir'].indexOf(dados.acao) >= 0) {
     const pode = function (x) { return sessao.permissoes.indexOf('aud_adm') >= 0 || sessao.permissoes.indexOf(x) >= 0; };
     const ehCom = dados.acao.indexOf('com_') === 0 || dados.acao.indexOf('cl_') === 0;
@@ -869,7 +882,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 99, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 100, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }
@@ -895,6 +908,8 @@ const PERMISSOES_CONHECIDAS = {
   aud_sol: 'Acesso a solicitacao de contagens',
   aud_sct: 'Contagens do SAC: recebe o alerta com som e faz a contagem fisica (quem pegar primeiro fica com a contagem)',
   aud_sca: 'Contagens do SAC: acompanhamento (quantidade contada por auditor, historico e comparativos)',
+  rec_cha: 'Recebimento: chamada (presenca) do setor',
+  rec_gest: 'Recebimento: gestao da equipe e relatorios da chamada',
   aud_mis: 'Missoes Logisticas: montar equipes, valores, historico, PDF e Excel',
   aud_box: 'Auditoria de BOX: auditoria dirigida dos conferentes com ocorrencia (Kombi, 3/4 e Truck)',
   aud_chp: 'Acesso ao setor Chep (notas e ajustes de inventario de paletes)',
@@ -921,7 +936,7 @@ const PERMISSOES_CONHECIDAS = {
 };
 /* gestores do Controle de Estoque: acesso completo automático (precisam ter uma linha com senha no Permissionamento) */
 const GESTORES_CE = ['10002001', '10002939'];
-const PERMS_GESTOR = ['aud_mis', 'aud_sca', 'aud_box', 'aud_adm', 'ce_est', 'ce_tra', 'ce_rtz', 'ce_pcg', 'ce_shl', 'ce_gest', 'ce_bas', 'aud_fch', 'aud_reg', 'aud_com', 'aud_cha', 'vc_sol'];
+const PERMS_GESTOR = ['rec_cha', 'rec_gest', 'aud_mis', 'aud_sca', 'aud_box', 'aud_adm', 'ce_est', 'ce_tra', 'ce_rtz', 'ce_pcg', 'ce_shl', 'ce_gest', 'ce_bas', 'aud_fch', 'aud_reg', 'aud_com', 'aud_cha', 'vc_sol'];
 
 /** Lê a aba Permissionamento (cria a coluna Status se não existir). */
 function tabelaPermissoes() {
@@ -1222,6 +1237,7 @@ function validarListasPP(sh, cab) {
 /* ===================== Comissão e chamada ===================== */
 const ABA_COMISSAO = 'Comissao_Config';
 const ABA_CHAMADA = 'Chamada';
+const ABA_CHAMADA_REC = 'Chamada_Recebimento';
 const CAMPOS_CHAMADA = ['Chave', 'Data', 'Matricula', 'Nome', 'Equipe', 'Turno', 'Status', 'Observacao', 'Registrado_Por', 'Registrado_Em'];
 const ABA_LANC = 'Comissao_Lancamentos';
 const CAMPOS_LANC = ['ID', 'Data', 'Matricula', 'Nome', 'Subsetor', 'Atividade_Id', 'Atividade', 'Quantidade', 'Valor_Unitario', 'Total', 'Observacao', 'Registrado_Por', 'Registrado_Em'];
@@ -1302,11 +1318,12 @@ function lancExcluir(lista) {
 }
 
 /** Grava a chamada de um dia (uma linha por colaborador; regrava se já existir). */
-function chaSalvar(data, registros, sessao) {
+function chaSalvar(data, registros, sessao, aba) {
+  aba = aba || ABA_CHAMADA;
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(String(data))) throw new Error('Data inválida.');
   const ss = abrirPlanilha();
-  let sh = ss.getSheetByName(ABA_CHAMADA);
-  if (!sh) { sh = ss.insertSheet(ABA_CHAMADA); sh.appendRow(CAMPOS_CHAMADA); sh.setFrozenRows(1); sh.getRange('A:C').setNumberFormat('@');
+  let sh = ss.getSheetByName(aba);
+  if (!sh) { sh = ss.insertSheet(aba); sh.appendRow(CAMPOS_CHAMADA); sh.setFrozenRows(1); sh.getRange('A:C').setNumberFormat('@');
     try { sh.getRange(2, CAMPOS_CHAMADA.indexOf('Status') + 1, sh.getMaxRows() - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATUS_CHAMADA, true).setAllowInvalid(false).build()); } catch (e) { } }
   const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
   CAMPOS_CHAMADA.forEach(function (c) { if (cab.indexOf(c) < 0) { sh.getRange(1, cab.length + 1).setValue(c); cab.push(c); } });
