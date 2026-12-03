@@ -4574,7 +4574,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","pp"]],["Controle de Estoque",["rot","lib","curva","curvaa","shl","vales","cvl","mis"]],["Subsetores de Controle de Estoque",["dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Controle de Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros","painel"]],["Recebimento",["rcha"]],["Início",["inicio"]],["Sistema",["bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v238</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v239</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -4662,7 +4662,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v238</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v239</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -7380,12 +7380,12 @@ function sctDono(r){const m=String(r.Contagem_Assumida_Mat||"");if(!m)return nul
 async function sctCarregar(forca){if(SCT.busy||DEMO||!SHEET_URL||!LOGIN)return;if(SCT.rows&&!forca&&Date.now()-SCT.lido<15000)return;SCT.busy=true;sctRender();
   try{const j=await ppPost({acao:"sct_ler"});SCT.rows=ceRows(j).filter(r=>r.ID_Auditoria);SCT.conta=!!j.conta;SCT.lido=Date.now();SCT.msg="";sctBadge();}
   catch(e){SCT.msg=/desconhecid|inv[aá]lid/i.test(e.message||"")?"Atualize o Apps Script para a versão 95 para usar as contagens do SAC.":e.message;}SCT.busy=false;sctRender();}
-function sctAbrir(){if(!SCT.tab)SCT.tab=sctConta()?"fila":"acomp";sctRender();sctCarregar(true);try{sctSomPrep();}catch(e){}}
-function sctFila(){return (SCT.rows||[]).filter(sctPend).sort((a,b)=>sctD(a.DataHora)-sctD(b.DataHora));}
-function sctBadge(){const b=document.querySelector('nav button[data-v="sct"]');if(!b)return;const n=sctConta()&&SCT.rows?sctFila().filter(r=>{const d=sctDono(r);return !d||d.mat===sctEu();}).length:0;let s=b.querySelector(".sct-bdg");if(!n){if(s)s.remove();return;}if(!s){s=document.createElement("span");s.className="sct-bdg";b.appendChild(s);}s.textContent=n;}
+function sctAbrir(){if(!SCT.tab)SCT.tab="fila";sctRender();sctCarregar(true);try{sctSomPrep();}catch(e){}}
+function sctFila(){return (SCT.rows||[]).filter(r=>sctPend(r)&&!r._sumiu).sort((a,b)=>sctD(a.DataHora)-sctD(b.DataHora));}
+function sctBadge(){const b=document.querySelector('nav button[data-v="sct"]');if(!b)return;const n=sctVer()&&SCT.rows?sctFila().filter(r=>{const d=sctDono(r);return !d||d.mat===sctEu();}).length:0;let s=b.querySelector(".sct-bdg");if(!n){if(s)s.remove();return;}if(!s){s=document.createElement("span");s.className="sct-bdg";b.appendChild(s);}s.textContent=n;}
 function sctRender(){const box=$("sct");if(!box||($("v-sct").hidden&&box.innerHTML))return;if(!sctVer()){box.innerHTML='<div class="empty">Sem permissão das contagens do SAC (aud_sct ou aud_sca).</div>';return;}
   const ae=document.activeElement,foco=ae&&box.contains(ae)&&ae.id?ae.id:null,ss=foco&&ae.selectionStart;
-  const T=(sctConta()?[["fila","Responder contagens"]]:[]).concat([["hist","Histórico"],["acomp","Acompanhamento"]]),nf=SCT.rows&&sctConta()?sctFila().length:0;
+  const T=[["fila",sctConta()?"Responder contagens":"Pendentes"],["hist","Histórico"],["acomp","Acompanhamento"]],nf=SCT.rows?sctFila().length:0;if(!T.some(t=>t[0]===SCT.tab))SCT.tab="fila";
   let h='<div class="seg sct-seg" style="grid-template-columns:repeat('+T.length+',1fr)" role="group" aria-label="Contagens do SAC">'+T.map(([k,l])=>'<button type="button" data-sctt="'+k+'" aria-pressed="'+(SCT.tab===k)+'">'+l+(k==="fila"&&nf?' <span class="bx-bdg">'+nf+'</span>':'')+'</button>').join("")+'</div>'+
     (SCT.msg?'<div class="block" style="border-color:#FCA5A5;color:#B91C1C">'+esc(SCT.msg)+'</div>':'');
   h+=SCT.tab==="fila"?sctFilaHTML():SCT.tab==="hist"?sctHistHTML():sctAcompHTML();box.innerHTML=h;sctBind(box);
@@ -7402,7 +7402,8 @@ function sctEndHTML(r){const L=sctEnds(r.Codigo_Produto);if(!L.length)return '<d
 function sctCard(r,st){const id=r.ID_Auditoria,m=solMin(r.DataHora),d=sctDono(r),F=SCT.f[id]=SCT.f[id]||{cx:"",un:"",upc:String(sctUpc(r.Codigo_Produto)||""),end:"",obs:""};
   const cx=parseInt(F.cx,10)||0,un=parseInt(F.un,10)||0,upc=parseInt(F.upc,10)||0,tot=cx*upc+un,ends=sctEnds(r.Codigo_Produto);
   let corpo='';
-  if(st==="livre")corpo='<button type="button" class="save sct-pega" data-sctp="'+esc(id)+'">Pegar esta contagem</button>';
+  if(!sctConta())corpo=st==="livre"?'<div class="sct-outro">⏳ Aguardando um auditor pegar a contagem</div>':'<div class="sct-outro">🔒 Em contagem com <b>'+esc(curto(d.por))+'</b> desde '+esc(String(d.em).slice(11,16))+'</div>';
+  else if(st==="livre")corpo='<button type="button" class="save sct-pega" data-sctp="'+esc(id)+'">Pegar esta contagem</button>';
   else if(st==="outro")corpo='<div class="sct-outro">🔒 Em contagem com <b>'+esc(curto(d.por))+'</b> desde '+esc(String(d.em).slice(11,16))+'</div>';
   else corpo='<div class="sct-com">Contagem com você desde '+esc(String(d.em).slice(11,16))+'</div>'+
     '<div class="sct-qs"><label class="field"><span class="lbl">Qtd. de caixas</span><input class="in" id="sctc-'+esc(id)+'" data-sctf="cx" data-id="'+esc(id)+'" type="number" inputmode="numeric" min="0" placeholder="0" value="'+esc(F.cx)+'"></label>'+
@@ -7497,13 +7498,13 @@ function sctAlerta(novas,total){if($("sct-al"))$("sct-al").remove();const d=docu
   let n=0;sctToca(1);const iv=setInterval(()=>{if(!document.getElementById("sct-al")||++n>=8){clearInterval(iv);return;}sctToca(1);},3500);
   const fecha=()=>{clearInterval(iv);d.remove();};$("sct-al-x").onclick=fecha;$("sct-al-ir").onclick=()=>{fecha();SCT.tab="fila";go("sct");};
   try{if(document.hidden&&"Notification" in window&&Notification.permission==="granted"){const nt=new Notification("Nova contagem do SAC",{body:novas.slice(0,2).map(r=>r.Codigo_Produto+" – "+String(r.Descricao_Produto||"").slice(0,40)).join("\n"),tag:"sct",renotify:true,requireInteraction:true});nt.onclick=()=>{window.focus();fecha();SCT.tab="fila";go("sct");nt.close();};}}catch(e){}}
-async function sctVerificar(){if(!LOGIN||DEMO||!SHEET_URL||!navigator.onLine||!(temPerm("aud_sct")||SCT_CONT.includes(String(meuMat()))))return;
+async function sctVerificar(){if(!LOGIN||DEMO||!SHEET_URL||!navigator.onLine||!sctVer())return;const conta=sctConta();
   try{const j=await ppPost({acao:"sct_ler",pendentes:true}),L=ceRows(j).filter(r=>r.ID_Auditoria&&sctPend(r));
     const ids=new Set((SCT.rows||[]).map(r=>r.ID_Auditoria));if(SCT.rows){L.forEach(r=>{const i=SCT.rows.findIndex(x=>x.ID_Auditoria===r.ID_Auditoria);if(i>=0)SCT.rows[i]=Object.assign(SCT.rows[i],r);else SCT.rows.push(r);});SCT.rows.forEach(r=>{if(sctPend(r)&&!L.some(x=>x.ID_Auditoria===r.ID_Auditoria))r._sumiu=1;});const sumiu=SCT.rows.some(r=>r._sumiu);SCT.rows=SCT.rows.filter(r=>!r._sumiu);if(sumiu)SCT.lido=0;}
     const livres=L.filter(r=>!sctDono(r)),novas=livres.filter(r=>!SCT_VIS.has(r.ID_Auditoria));
-    if(novas.length){novas.forEach(r=>SCT_VIS.add(r.ID_Auditoria));try{localStorage.setItem("audcd_sct_vis",JSON.stringify([...SCT_VIS].slice(-800)));}catch(e){}
+    if(novas.length&&conta){novas.forEach(r=>SCT_VIS.add(r.ID_Auditoria));try{localStorage.setItem("audcd_sct_vis",JSON.stringify([...SCT_VIS].slice(-800)));}catch(e){}
       const aqui=!$("v-sct").hidden&&SCT.tab==="fila";if(aqui){sctToca(2);toast(novas.length+" nova(s) contagem(ns) na fila.");}else sctAlerta(novas,livres.length);}
-    {const b=document.querySelector('nav button[data-v="sct"]');if(b){let s=b.querySelector(".sct-bdg");const n=L.filter(r=>{const d=sctDono(r);return !d||d.mat===sctEu();}).length;if(!n){if(s)s.remove();}else{if(!s){s=document.createElement("span");s.className="sct-bdg";b.appendChild(s);}s.textContent=n;}}}
+    {const b=document.querySelector('nav button[data-v="sct"]');if(b){let s=b.querySelector(".sct-bdg");const n=conta?L.filter(r=>{const d=sctDono(r);return !d||d.mat===sctEu();}).length:L.length;if(!n){if(s)s.remove();}else{if(!s){s=document.createElement("span");s.className="sct-bdg";b.appendChild(s);}s.textContent=n;}}}
     if(!$("v-sct").hidden){if(!ids.size||novas.length||!SCT.lido)sctCarregar(true);else sctRender();}}catch(e){}}
 setTimeout(sctVerificar,4000);setInterval(sctVerificar,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(sctVerificar,800);});
 /* auditoria de BOX: lembrete diário para quem audita quando há conferente em alerta */
