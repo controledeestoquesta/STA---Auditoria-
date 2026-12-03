@@ -545,6 +545,27 @@ html.mob .chm-prog{top:0}
 html.mob .view .field input.in,html.mob .view .field select.in,html.mob .view .field textarea.in,html.mob .view form label>input.in,html.mob .view form label>select.in,html.mob .view .gm-nf textarea.in{font-size:16px}
 @media (max-width:720px){.oc-gw{max-width:250px;margin-left:auto;margin-right:auto}}
 /* <<< campos */
+/* >>> mobile v241: só o que está liberado, barra de baixo fixa e início compacto */
+html.mob nav button[hidden],html.mob nav button.mb-fx{display:none!important}
+html.mob nav{overflow-x:hidden!important;justify-content:space-between;gap:2px}
+html.mob nav button[data-v]{flex:1 1 0!important;min-width:0!important;padding:0 2px!important}
+html.mob nav button[data-v] span,html.mob nav button[data-v]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mob nav .mn-btn{flex:0 0 64px!important}
+html.mob #home{display:flex;flex-direction:column;gap:14px}
+html.mob #home .hm-hero{order:1;min-height:0!important;height:auto!important;padding-bottom:0!important}html.mob #home .hm-tx h2{font-size:1.75rem!important}
+html.mob #home .hm-hero svg{display:none}
+html.mob #home .hm-hero .hm-sky{position:absolute!important;inset:0!important;min-height:0!important;height:auto!important}
+html.mob #home .hm-hero .hm-tx{position:relative!important;padding:18px 18px 16px!important}
+html.mob #home .hm-cols{order:2;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px}html.mob #home .hm-cols>*{min-width:0;width:auto}
+html.mob #home .hm-main{order:1}html.mob #home .hm-aside{order:2}
+html.mob #home .hm-stats{order:3;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.mob #home .hm-st{padding:10px 12px!important;min-height:0!important}
+html.mob #home .hm-grp>div:last-child,html.mob #home .hm-grp .hm-ap-g{gap:8px!important}
+html.mob #home .hm-msg{padding:14px 16px!important}
+html.mob #home .hm-msg *{font-size:13px!important;line-height:1.45!important}
+html.mob .view{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.mn-sheet .mn-box{max-height:88vh}
+/* <<< mobile v241 */
 /* <<< modulos */
 /* >>> escuro-auto */
 :root{--card:var(--surface)}

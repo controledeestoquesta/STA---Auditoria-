@@ -4574,13 +4574,22 @@ const APP_ICO={rcha:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circl
 const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de ruas",retorno:"Auditoria de retorno",cargas:"Auditoria de cargas",aero:"Auditoria aéreo",pp:"Prevenção de Perdas",sac:"SAC – Ocorrências",procura:"Auditoria de procura",adega:"Ocorrências ADEGA",cnt:"Contagem de ruas",spk:"Saldo de picking",sol:"Solicitação de contagens",box:"Auditoria de BOX",sct:"Contagens do SAC",mis:"Missões Logísticas",vla:"Auditoria de validade",com:"Comissão",cha:"Chamada",rcha:"Chamada do Recebimento",cesta:"Cesta básica",rot:"Rotinas diárias",chep:"Chep",lib:"Liberação de mercadorias",curva:"Curva Picking",curvaa:"Mapa Aéreo",rtz:"Roteirização",pcg:"Prévia de Cargas",shl:"Entrada Shelf Life",inv:"Inventário",dev:"Devoluções",vales:"Emissão de vales",cvl:"Central de Vales",fechamento:"Fechamento",painel:"Painel de ruas",registros:"Registros",bases:"Bases e planilha",admin:"Administração"};APP_NOME.inicio="Início";Object.assign(APP_ICO,{metas:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-5"/><circle cx="12" cy="18" r="1.5"/>',feedback:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',ncaud:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>'});Object.assign(APP_NOME,{metas:"Painel de metas",feedback:"Feedback",ncaud:"NC dos auditores",spkh:"Histórico saldo de picking",ocio:"Ociosidade",desemp:"Desempenho dos auditores"});APP_ICO.desemp='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>';APP_ICO.ocio='<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5h4"/><path d="M17 3l4 4M21 3l-4 4"/>';APP_ICO.spkh='<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>';
 // ===== Celular: barra inferior rolável + menu com todas as abas =====
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
-  const GR=[["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","pp"]],["Controle de Estoque",["rot","lib","curva","curvaa","shl","vales","cvl","mis"]],["Subsetores de Controle de Estoque",["dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Controle de Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros","painel"]],["Recebimento",["rcha"]],["Início",["inicio"]],["Sistema",["bases","admin"]]];
+  const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","pp"]],["Controle de Estoque",["rot","lib","curva","curvaa","shl","vales","cvl","mis"]],["Subsetores de Controle de Estoque",["dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Controle de Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros","painel"]],["Recebimento",["rcha"]],["Sistema",["bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Todas as abas <small style="font-weight:500;color:var(--muted)">· app v240</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v241</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
     L.querySelectorAll("[data-mv]").forEach(x=>x.onclick=()=>{fecha();const b=vis(x.dataset.mv);if(b)b.click();});sh.hidden=false;};
+  /* barra de baixo: Início + as 3 telas que a pessoa mais usa (só as liberadas no permissionamento) + a tela aberta */
+  const usoK="audcd_mob_uso",uso=(()=>{try{return JSON.parse(localStorage.getItem(usoK)||"{}");}catch(e){return {};}})(),ordem=GR.flatMap(g=>g[1]);
+  function dockSync(){const bs=[...nav.querySelectorAll("button[data-v]")],ok=bs.filter(b=>!b.hidden&&b.dataset.v!=="inicio"),cur=nav.querySelector('button[data-v][aria-current="page"]');
+    const top=ok.slice().sort((a,b)=>((uso[b.dataset.v]||0)-(uso[a.dataset.v]||0))||(ordem.indexOf(a.dataset.v)-ordem.indexOf(b.dataset.v))).slice(0,3);
+    if(cur&&cur.dataset.v!=="inicio"&&!cur.hidden&&!top.includes(cur)){if(top.length>=3)top.pop();top.push(cur);}
+    bs.forEach(b=>b.classList.toggle("mb-fx",b.dataset.v!=="inicio"&&!top.includes(b)));
+    const h=nav.querySelector('button[data-v="inicio"]');if(h)nav.insertBefore(h,mb.nextSibling);}
+  new MutationObserver(ms=>{const c=ms.find(m=>m.attributeName==="aria-current"&&m.target.getAttribute("aria-current")==="page");if(c){const v=c.target.dataset.v;if(v&&v!=="inicio"){uso[v]=(uso[v]||0)+1;try{localStorage.setItem(usoK,JSON.stringify(uso));}catch(e){}}}dockSync();}).observe(nav,{subtree:true,attributes:true,attributeFilter:["aria-current","hidden"]});
+  dockSync();setTimeout(dockSync,1500);
   const centra=()=>{const c=nav.querySelector('button[data-v][aria-current="page"]');if(c&&nav.scrollWidth>nav.clientWidth){const x=c.offsetLeft-nav.clientWidth/2+c.offsetWidth/2;nav.scrollTo({left:Math.max(0,x),behavior:"smooth"});}};
   new MutationObserver(ms=>{if(ms.some(m=>m.attributeName==="aria-current"))setTimeout(centra,50);}).observe(nav,{subtree:true,attributes:true,attributeFilter:["aria-current"]});setTimeout(centra,800);
   const s=document.createElement("style");s.textContent=`html.mob nav{display:flex!important;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}html.mob nav::-webkit-scrollbar{display:none}
@@ -4664,7 +4673,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v240</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v241</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -4941,19 +4950,19 @@ function gPerm(p){return ehGest()||temPerm(p);}
 function podeVerG(v){switch(v){
   case "rot":return gPerm("ce_est")||temPerm("aud_rot");
   case "lib":return gPerm("ce_est")||temPerm("aud_lib");
-  case "rtz":return true;
-  case "pcg":return true;
-  case "shl":return true;
+  case "rtz":return ehAdm()||gPerm("ce_rtz");
+  case "pcg":return ehAdm()||gPerm("ce_pcg");
+  case "shl":return ehAdm()||gPerm("ce_shl");
   case "inv":return invPode();
   case "mis":return ehAdm()||temPerm("aud_mis")||gPerm("ce_gest")||["10002467","10002081","10002001","10002848","10002939"].includes(String(meuMat()));
   case "box":return ehAdm()||gPerm("ce_gest")||temPerm("aud_box")||temPerm("aud_com")||temPerm("aud_fch");
   case "sct":return ehAdm()||temPerm("aud_sct")||temPerm("aud_sca")||temPerm("aud_sol")||gPerm("ce_gest")||["10003725","10003583","10002703"].includes(String(meuMat()));
-  case "curva":case "curvaa":return true;
+  case "curva":case "curvaa":return ehAdm()||gPerm("ce_tra");
   case "cha":return gPerm("ce_gest")||temPerm("aud_cha");case "rcha":return gPerm("ce_gest")||temPerm("rec_cha")||temPerm("rec_gest");
   case "com":return gPerm("ce_gest")||temPerm("aud_com");
   case "registros":return gPerm("ce_gest")||temPerm("aud_reg");
   case "painel":case "metas":case "feedback":case "ncaud":case "spkh":case "ocio":case "desemp":return gPerm("ce_gest");
-  case "fechamento":return gPerm("ce_gest")?true:undefined;
+  case "fechamento":return ehAdm()||gPerm("ce_gest")||temPerm("aud_fch");
   case "bases":return gPerm("ce_bas");}
   return undefined;}
 /* senha extra para Gestão Controle de Estoque e Bases (vale até fechar o app) */
