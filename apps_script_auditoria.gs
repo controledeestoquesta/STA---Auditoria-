@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 101)
+ * Auditoria STA – Santa Therezinha (versão 102)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -682,6 +682,10 @@ function doPost(e) {
       try { return resposta(solResponder(dados.id, dados.qtd, dados.resultado, sessao)); } finally { lks.releaseLock(); }
     } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
   }
+  /* Quadro_Repositores para todos os usuários logados: o app associa rua → repositor sempre pela planilha */
+  if (dados.acao === 'quadro_ler') {
+    try { return resposta({ ok: true, quadro: lerQuadro(abrirPlanilha()) }); } catch (err) { return resposta({ ok: false, erro: String(err.message || err) }); }
+  }
   if (['rot_salvar', 'rot_ler', 'rot_status'].indexOf(dados.acao) >= 0) {
     const podeR = function (x) { return sessao.permissoes.indexOf('aud_adm') >= 0 || sessao.permissoes.indexOf(x) >= 0; };
     if (dados.acao === 'rot_ler' && !podeR('aud_com')) return resposta({ ok: false, erro: 'Sem permissão de comissão (aud_com).' });
@@ -882,7 +886,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 101, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 102, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }

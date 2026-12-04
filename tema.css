@@ -528,7 +528,7 @@ html.mob .chm-prog{top:0}
 .view .field .stepper{height:48px}.view .field .stepper .in,.view .field .stepper button{height:48px;min-height:48px}.view .field .stepper .in{font-size:17px;font-weight:700}
 .view .field .mot button{min-height:48px}
 .view .field small.note:empty{display:none!important}
-.view .adg-g{align-items:end}
+.view .adg-g{align-items:start}
 .view .adg-g>.field,.view .adg-g>.money{min-width:0}
 .view .gm-nf label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;min-width:0}
 #nca-f{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start}
@@ -544,6 +544,17 @@ html.mob .chm-prog{top:0}
 .view .stepper input::-webkit-inner-spin-button,.view .stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.view .stepper input{-moz-appearance:textfield}
 html.mob .view .field input.in,html.mob .view .field select.in,html.mob .view .field textarea.in,html.mob .view form label>input.in,html.mob .view form label>select.in,html.mob .view .gm-nf textarea.in{font-size:16px}
 @media (max-width:720px){.oc-gw{max-width:250px;margin-left:auto;margin-right:auto}}
+.q-add{width:100%;min-height:46px;border:1.5px dashed color-mix(in srgb,var(--brand) 55%,var(--line));background:color-mix(in srgb,var(--brand) 6%,transparent);color:var(--brand);border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;margin:4px 0 8px}
+.q-add:hover{background:color-mix(in srgb,var(--brand) 12%,transparent)}
+.q-itens:empty{display:none}.q-it-h{margin:4px 0 6px;font-size:12.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.q-it{display:grid;grid-template-columns:28px minmax(0,1fr) 36px;gap:10px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.q-it-n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff;font-weight:800;font-size:12px}
+.q-it b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.q-it small{color:var(--muted);font-size:12px}
+.q-it-x{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;font-size:14px}.q-it-x:hover{color:#DC2626;border-color:#DC2626}
+.view .pcg-in{height:44px;min-height:44px;padding:0 12px;font-size:15px;font-weight:500;border-radius:10px;box-sizing:border-box;font-family:inherit;line-height:normal}
+.view label:has(>.pcg-in){display:flex;flex-direction:column;justify-content:flex-end;gap:6px;font-size:13px;font-weight:700;min-width:0}
+.view input[type=date]:not(.in):not(.pcg-in),.view input[type=month]:not(.in):not(.pcg-in){height:44px;padding:0 12px;font-size:15px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-family:inherit;box-sizing:border-box}
+html.mob .view .pcg-in,html.mob .view input[type=date]:not(.in){font-size:16px}
 /* <<< campos */
 /* >>> mobile v241: só o que está liberado, barra de baixo fixa e início compacto */
 html.mob nav button[hidden]{display:none!important}
