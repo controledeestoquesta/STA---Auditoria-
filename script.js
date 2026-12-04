@@ -1101,7 +1101,7 @@ function sessaoDe(r,L){if(r.Sessao)return r.Sessao;const f=L[0];
 function docsOriginais(lista,base){const docs=[],feitos=new Set();const asc=lista.slice().sort((a,b)=>a.ts-b.ts);
   const doGrupo=(r,aba)=>{const L=base.filter(x=>(x._aba||"ruas")===aba&&x.ID_Sessao===r.ID_Sessao).sort((a,b)=>a.ts-b.ts);return L.length?L:[r];};
   asc.forEach(r=>{const aba=r._aba||"ruas";
-    if(aba==="ruas"){if(!pbool(r.Possui_NC))return;const k="r"+ncRuaK(r);if(feitos.has(k))return;feitos.add(k);const L=base.filter(x=>(x._aba||"ruas")==="ruas"&&pbool(x.Possui_NC)&&ncRuaK(x)===ncRuaK(r)).sort((a,b)=>a.ts-b.ts);docs.push(L.length>1?{html:sessDocHTML(sessaoDe(r,L),L),multi:true}:{html:docHTML(r),multi:false});}
+    if(aba==="ruas"){if(!pbool(r.Possui_NC))return;const k="r"+ncRuaK(r);if(feitos.has(k))return;feitos.add(k);const L=base.filter(x=>(x._aba||"ruas")==="ruas"&&pbool(x.Possui_NC)&&ncRuaK(x)===ncRuaK(r)).sort((a,b)=>a.ts-b.ts);docs.push({html:sessDocHTML(sessaoDe(r,L),L),multi:true});}
     else if(aba==="sac"){docs.push({html:sacDocHTML(r),multi:false});}
     else if(aba==="adega"){docs.push({html:adgDocHTML(r),multi:false});}
     else if(aba==="pp"){docs.push({html:ppDocHTML(r),multi:false});}
@@ -1816,21 +1816,25 @@ const FIT_JS='function stFit(el){var c=el.cloneNode(true);c.style.cssText="posit
 function fitWhenReady(el,cb){const imgs=[...el.querySelectorAll("img")].filter(i=>!i.complete);let n=imgs.length;const go=()=>{window.stFit(el);cb&&cb();};if(!n){go();return;}imgs.forEach(i=>{i.onload=i.onerror=()=>{if(--n===0)go();};});}
 // relatório consolidado da rua
 const SCSS='.pd .termo{border:1px solid #F3CFCB;background:#FDF3F2;border-radius:6px;padding:6px 12px 8px;margin-top:10px;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pd .termo h2{margin:4px 0 4px;color:#9F1D14}.pd .termo p{margin:4px 0}.pd .termo ul{margin:4px 0 4px 18px;padding:0}.pd .termo li{margin:2px 0}.pd .sg{row-gap:40px}.pd .fg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pd .fg figure{margin:0;page-break-inside:avoid;break-inside:avoid}.pd .fg img{display:block;width:100%;height:36mm;object-fit:cover;border:1px solid #C9D6EA}.pd .fg figcaption{font-size:9.5px;color:#4F6380;margin-top:2px;line-height:1.2}'+
- '.pd .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.pd .sum div{border:1px solid #C9D6EA;padding:6px;text-align:center}.pd .sum b{display:block;font-size:16px;color:#0A4DA2}.pd .sum span{font-size:10px;color:#4F6380}'+
+ '.pd .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.pd .sum.sum5{grid-template-columns:repeat(5,1fr)}.pd .sum .ok b{color:#15803D}.pd .sum .nc b{color:#B91C1C}.pd .sum div{border:1px solid #C9D6EA;padding:6px;text-align:center}.pd .sum b{display:block;font-size:16px;color:#0A4DA2}.pd .sum span{font-size:10px;color:#4F6380}'+
  '.pd .lt th{background:#0A4DA2;color:#fff;font-size:10.5px;text-align:left;padding:4px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pd .lt td{font-size:10.5px}.pd .lt tr{page-break-inside:avoid}.pd .lt td.n{text-align:right;white-space:nowrap}.pd .lt tfoot td{font-weight:bold;background:#F2F6FC}'+
  '.pd .leg li{border-left-width:3px}';
 (function(){const s=document.createElement("style");s.textContent=SCSS;document.head.appendChild(s);})();
+/* resumo da rua: endereços da rua (base 8022) − endereços com NC = conformes */
+function ruaResumo(rua,recs){const z=v=>String(v==null?"":v).trim().replace(/^0+(?=\d)/,""),k=z(rua);let tot=0;E.pt.forEach(a=>{if(z(a[0])===k)tot++;});
+  const ncs=recs.filter(r=>pbool(r.Possui_NC)),ends=new Set(ncs.map(r=>String(r.Endereco||r.ID_Auditoria))),aud=recs.filter(r=>r.Endereco||pbool(r.Possui_NC)).length;
+  if(!tot)tot=Math.max(aud,ends.size);const conf=Math.max(0,tot-ends.size);return {tot,ncs,nEnd:ends.size,conf,pct:tot?conf/tot*100:0};}
 function sessDocHTML(S,recs){
-  const ncs=recs.filter(r=>r.Possui_NC),conf=recs.length-ncs.length,tot=ncs.reduce((a,r)=>a+(+r.Valor_Divergencia||0),0);
-  const first=recs.length?recs[recs.length-1]:null,last=recs.length?recs[0]:null;
-  const ruaTot=E.pt.filter(a=>a[0]===String(S.rua)).length;
+  const RR=ruaResumo(S.rua,recs),ncs=RR.ncs,conf=RR.conf,tot=ncs.reduce((a,r)=>a+(+r.Valor_Divergencia||0),0);
+  const comH=recs.filter(r=>r.DataHora),first=comH.length?comH[comH.length-1]:null,last=comH.length?comH[0]:null;
+  const ruaTot=RR.tot;
   const used={};ncs.forEach(r=>ocList(r).forEach(([k])=>used[k]=1));
   const ocShort=r=>ocList(r).map(([k,x])=>OC_TXT[k][0]+(x?" ("+x.replace(/\.$/,"")+")":"")).join("; ");
   const row=(k,v)=>'<tr><td class="k">'+k+'</td><td>'+(v===""||v==null?"–":esc(v))+'</td></tr>';
   return '<div class="pd"><div class="pd-h"><img src="'+LOGO_BLUE+'" alt="Santa Therezinha"><div class="r"><h1>Não conformidades – Rua '+esc(S.rua)+'</h1><p>Auditoria de ruas · Nº '+esc(S.id)+'</p></div></div>'+
    '<h2>Identificação</h2><table>'+row("Período da auditoria",(first?first.DataHora:"")+(last&&last!==first?" a "+last.DataHora.slice(11):""))+row("Auditor",S.audNome+" – matrícula "+S.aud)+
    row("Repositor da rua",S.repNome+" – matrícula "+S.rep+(S.repFun?" ("+S.repFun+")":""))+'</table>'+
-   '<div class="sum"><div><b>'+recs.length+(ruaTot?' / '+ruaTot:'')+'</b><span>endereços auditados</span></div><div><b>'+conf+'</b><span>conformes</span></div><div><b>'+ncs.length+'</b><span>não conformidades</span></div><div><b>'+BRL.format(tot)+'</b><span>valor total da divergência</span></div></div>'+
+   '<div class="sum sum5"><div><b>'+ruaTot.toLocaleString("pt-BR")+'</b><span>endereços na rua</span></div><div class="ok"><b>'+conf.toLocaleString("pt-BR")+'</b><span>endereços conformes</span></div><div class="nc"><b>'+ncs.length+'</b><span>não conformidade(s)'+(RR.nEnd!==ncs.length?' em '+RR.nEnd+' endereço(s)':'')+'</span></div><div><b>'+RR.pct.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+'%</b><span>conformidade da rua</span></div><div><b>'+BRL.format(tot)+'</b><span>valor total da divergência</span></div></div>'+
    '<h2>Não conformidades registradas</h2>'+(ncs.length?'<table class="lt"><thead><tr><th>Endereço</th><th>Item</th><th>Ocorrência</th><th>Un</th><th>Vl. un.</th><th>Valor</th></tr></thead><tbody>'+
      ncs.slice().reverse().map(r=>'<tr><td>'+esc(fmtAddr(r.Endereco))+'</td><td>'+esc(r.Produto+" – "+r.Descricao_Produto)+'</td><td>'+esc(ocShort(r))+'</td><td class="n">'+esc(r.Qtd_Divergencia_Un)+'</td><td class="n">'+BRL.format(+r.Vl_Ult_Entrada||0)+'</td><td class="n">'+BRL.format(+r.Valor_Divergencia||0)+'</td></tr>').join("")+
      '</tbody><tfoot><tr><td colspan="3">Total</td><td class="n">'+ncs.reduce((a,r)=>a+(+r.Qtd_Divergencia_Un||0),0)+'</td><td></td><td class="n">'+BRL.format(tot)+'</td></tr></tfoot></table>':'<div class="obs">Nenhuma não conformidade nesta rua.</div>')+
@@ -1850,8 +1854,8 @@ function waText(r){const vl=Math.round((+r.Vl_Ult_Entrada||0)*100)/100;
    "Ocorrências: "+ocList(r).map(([k,x])=>OC_TXT[k][0]+(x?" ("+x.replace(/\.$/,"")+")":"")).join("; "),
    "Unidades: "+r.Qtd_Divergencia_Un+" un × "+BRL.format(vl),"*Valor da divergência: "+BRL.format(Math.round((+r.Valor_Divergencia||0)*100)/100)+"*",
    r.Observacao?"Obs.: "+r.Observacao:"","Status: "+r.Status_NC].filter(Boolean).join("\n");}
-function sessText(S,recs){const ncs=recs.filter(r=>r.Possui_NC),tot=ncs.reduce((a,r)=>a+(+r.Valor_Divergencia||0),0);
-  return ["*NÃO CONFORMIDADES – Rua "+S.rua+"*","Nº "+S.id,"Auditor: "+S.audNome+" ("+S.aud+")","Repositor: "+S.repNome+" ("+S.rep+")",recs.length+" endereços auditados · "+ncs.length+" NC","*Valor total: "+BRL.format(tot)+"*"].join("\n");}
+function sessText(S,recs){const RR=ruaResumo(S.rua,recs),ncs=RR.ncs,tot=ncs.reduce((a,r)=>a+(+r.Valor_Divergencia||0),0);
+  return ["*NÃO CONFORMIDADES – Rua "+S.rua+"*","Nº "+S.id,"Auditor: "+S.audNome+" ("+S.aud+")","Repositor: "+S.repNome+" ("+S.rep+")",RR.tot+" endereços na rua · "+RR.conf+" conformes · "+ncs.length+" NC ("+RR.pct.toFixed(1).replace(".",",")+"% de conformidade)","*Valor total: "+BRL.format(tot)+"*"].join("\n");}
 const waURLt=t=>"https://wa.me/"+WA_NUM+"?text="+encodeURIComponent(t);
 const H2C="lib/html2canvas.min.js";
 const JSPDF="lib/jspdf.umd.min.js";
@@ -1958,7 +1962,8 @@ function openPrint(r){openDoc({html:docHTML(r),multi:false,name:"NC_"+r.ID_Audit
   short:"Não conformidade "+r.ID_Auditoria+" – "+(r.Nome_Colaborador_NC||"")+" – "+BRL.format(+r.Valor_Divergencia||0),text:waText(r)});}
 function openSessDoc(S,recs,onClose){const ncs=recs.filter(r=>pbool(r.Possui_NC)).sort((a,b)=>a.ts-b.ts);
   if(!ncs.length){toast("Nenhum item com não conformidade nesta rua.");if(onClose)onClose();return;}
-  const docs=ncs.map(r=>({html:docHTML(r),multi:false}));
+  const gp={};ncs.forEach(r=>{const k=String(r.Matricula_Colaborador_NC||r.Nome_Colaborador_NC||"");(gp[k]=gp[k]||[]).push(r);});
+  const docs=Object.values(gp).map(L=>{let s=S;try{s=Object.assign({},S,{id:S.id,rua:S.rua});const n0=L[0];if(n0.Matricula_Colaborador_NC||n0.Nome_Colaborador_NC){s.rep=n0.Matricula_Colaborador_NC||s.rep;s.repNome=n0.Nome_Colaborador_NC||s.repNome;s.repFun=n0.Funcao_Colaborador_NC||s.repFun||"";}}catch(e){}return {html:sessDocHTML(s,L),multi:true};});
   openDoc({html:docs.map(d=>'<div class="docsep">'+d.html+'</div>').join(""),pdfDocs:docs,multi:true,name:"NC_Rua"+S.rua+"_"+S.id+".pdf",title:"Não conformidades – Rua "+S.rua+" ("+ncs.length+")",
     short:"Não conformidades – Rua "+S.rua+" – "+ncs.length+" NC – "+BRL.format(ncs.reduce((a,r)=>a+(+r.Valor_Divergencia||0),0)),text:sessText(S,recs),onClose,closeLabel:onClose?"Concluir":"Fechar"});}
 // ===== Prevenção de Perdas (seguranças) + emissão de vales =====
@@ -4621,7 +4626,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","pp"]],["Controle de Estoque",["rot","lib","curva","curvaa","shl","vales","cvl","mis"]],["Subsetores de Controle de Estoque",["dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Controle de Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros","painel"]],["Recebimento",["rcha"]],["Sistema",["bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v243</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v244</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -4718,7 +4723,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v243</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v244</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
