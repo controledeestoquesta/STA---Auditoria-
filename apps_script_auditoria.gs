@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 102)
+ * Auditoria STA – Santa Therezinha (versão 103)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -599,7 +599,11 @@ function doPost(e) {
   if (dados.acao === 'mis_link_ver' || dados.acao === 'mis_link_enviar') {
     try {
       if (!misLinkOk(dados.k)) return resposta({ ok: false, erro: 'Link inválido ou desativado. Peça o link atualizado ao gestor.', link: false });
-      if (dados.acao === 'mis_link_ver') return resposta({ ok: true, setores: SETORES_MIS });
+      if (dados.acao === 'mis_link_ver') {
+        let colab = [];
+        try { colab = lerTabelaSimples(abrirPlanilha(), ABA_COLAB, 3); } catch (e) {}
+        return resposta({ ok: true, setores: SETORES_MIS, colaboradores: colab });
+      }
       const mat = String(dados.resp_mat || '').replace(/\D/g, '').slice(0, 12), nome = String(nomeDaMatricula(mat) || dados.resp_nome || '').trim().toUpperCase().slice(0, 80);
       if (!mat || !nome) return resposta({ ok: false, erro: 'Informe sua matrícula e seu nome.' });
       const m = dados.missao || {}; m.Status = 'Aguardando aprovação';
@@ -886,7 +890,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 102, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 103, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }
@@ -1042,6 +1046,10 @@ function nomeDaMatricula(mat) {
     if (!sh || sh.getLastRow() < 2) return '';
     const v = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues();
     for (let i = 0; i < v.length; i++) if (String(v[i][0]).trim() === mat) return String(v[i][1]).trim();
+  } catch (e) {}
+  try {
+    const c = lerTabelaSimples(abrirPlanilha(), ABA_COLAB, 3);
+    for (let i = 0; i < c.length; i++) if (String(c[i][0]).trim() === String(mat)) return String(c[i][1]).trim();
   } catch (e) {}
   return '';
 }

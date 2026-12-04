@@ -123,6 +123,9 @@ function feito(o,tot,fila){const P=M.P.slice();
 function bloqueado(t){$("app").innerHTML='<div class="card blk"><h2>Link indisponível</h2><p class="note">'+esc(t||"Este link não é válido.")+'</p></div>';}
 (async()=>{if(!K){bloqueado("Este endereço precisa do link completo enviado pela gestão.");return;}
   const [v]=await Promise.all([post({acao:"mis_link_ver"}).catch(e=>e),carregaBase()]);
+  /* funcionários cadastrados no portal (aba Colaboradores_Cadastro) entram na base deste link; ficam guardados para abrir sem internet */
+  const junta=L=>{(L||[]).forEach(a=>{const m=String(a[0]||"").trim().replace(/\.0+$/,"");if(!m||!a[1])return;const x=[m,String(a[1]).trim().toUpperCase(),String(a[2]||"").trim()];const i=COL.findIndex(c=>c[0]===m);if(i>=0)COL[i]=[m,x[1],x[2]||COL[i][2]];else COL.push(x);});};
+  junta(st.get("mis_lk_col",[]));if(!(v instanceof Error)&&Array.isArray(v.colaboradores)){junta(v.colaboradores);st.set("mis_lk_col",v.colaboradores);}
   if(v instanceof Error){if(v.j&&v.j.link===false){bloqueado(v.message);return;}toast("Sem conexão com o portal agora. Pode montar a missão: ela fica guardada e vai sozinha quando a internet voltar.");}
   const p=pessoa(M.resp.mat);if(p)M.resp.nome=p[1];render();setTimeout(enviaFila,1500);
   /* deixa a página e a base de funcionários guardadas no aparelho para abrir mesmo com internet ruim */
