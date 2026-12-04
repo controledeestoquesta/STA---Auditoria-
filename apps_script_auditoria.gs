@@ -1,5 +1,5 @@
 /**
- * Auditoria STA – Santa Therezinha (versão 103)
+ * Auditoria STA – Santa Therezinha (versão 104)
  * Recebe os lançamentos do aplicativo e grava na planilha:
  *   - Auditoria_Ruas     (permissão aud_rua)
  *   - Auditoria_Retorno  (permissão aud_ret)
@@ -890,7 +890,7 @@ function doGet(e) {
       if (!s.ok) return resposta({ ok: false, erro: s.erro, login: true });
       return listarRegistros(ss);
     }
-    return resposta({ ok: true, servico: 'Auditoria STA', versao: 103, planilha: ss.getName() });
+    return resposta({ ok: true, servico: 'Auditoria STA', versao: 104, planilha: ss.getName() });
   } catch (err) {
     return resposta({ ok: false, erro: 'Sem acesso à planilha: ' + err });
   }
@@ -1503,7 +1503,7 @@ const ABA_MISP = 'Missoes_Participantes', COLS_MISP = ['ID_Missao', 'Data', 'Mis
 const APROVADORES_MIS = ['10002467', '10002081', '10002001', '10002848', '10002939'];
 const STATUS_MIS = ['Aguardando aprovação', 'Aprovada', 'Reprovada', 'Realizada', 'Paga', 'Cancelada'];
 function misAprovador(sessao) { return APROVADORES_MIS.indexOf(String(sessao.matricula)) >= 0 || (sessao.permissoes || []).indexOf('aud_adm') >= 0; }
-const SETORES_MIS = ['Controle de Estoque', 'Adega', 'Recebimento', 'Separação', 'Reposição'];
+const SETORES_MIS = ['Controle de Estoque', 'Adega', 'Recebimento', 'Separação', 'Reposição', 'Armazenagem'];
 /** Grava (ou regrava pelo ID) uma missão e reescreve as linhas dos participantes dela. */
 function misSalvar(m, sessao, origem) {
   const id = String(m.ID_Missao || '').trim(), nome = String(m.Missao || '').trim().slice(0, 120);

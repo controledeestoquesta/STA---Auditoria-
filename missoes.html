@@ -20,7 +20,7 @@ label.f{display:block;margin:0 0 12px}label.f>span,.lbl{display:block;font-weigh
 .in{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:1rem;background:var(--surface);color:var(--ink)}
 .in:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(10,77,162,.15)}
 .g2{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.err .in,.err .sets{border-color:var(--bad)}.em{color:var(--bad);font-size:.8rem;font-weight:700;margin-top:4px;display:none}.err .em{display:block}
-.sets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;border:1.5px solid transparent;border-radius:12px}
+.sets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border:1.5px solid transparent;border-radius:12px}
 .sets button,.chip{min-height:44px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;font:inherit;font-weight:700;font-size:.88rem;cursor:pointer;padding:4px 6px}
 .sets button[aria-checked="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chip{min-height:34px;padding:0 12px;font-size:.84rem;color:var(--brand)}
@@ -47,7 +47,7 @@ td .in{min-height:38px;width:96px;text-align:right;padding:4px 8px}.x{border:1.5
 "use strict";
 const URL_GS="https://script.google.com/macros/s/AKfycbz_fG-OrkZkExU6Qle2q8d9a_kt5rQfFAvL322zMO3mFWDIV3j86YtOTnD6nKct2kqznQ/exec";
 const K=new URLSearchParams(location.search).get("k")||"";
-const SET=["Controle de Estoque","Adega","Recebimento","Separação","Reposição"];
+const SET=["Controle de Estoque","Adega","Recebimento","Separação","Reposição","Armazenagem"];
 const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}),pad=n=>String(n).padStart(2,"0");
 const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
@@ -66,7 +66,7 @@ function busca(q){q=norm(q).trim();if(!q)return [];const d=/^\d+$/.test(q);retur
 function render(){const tot=M.P.reduce((s,p)=>s+(+p.v||0),0),eu=pessoa(M.resp.mat);
   $("app").innerHTML=
   '<div class="card"><h2>Quem está montando a missão</h2><label class="f" id="f-resp"><span>Sua matrícula *</span><input class="in" id="resp" inputmode="numeric" placeholder="Ex.: 10002939" value="'+esc(M.resp.mat)+'"><div class="who'+(M.resp.mat&&!eu?' no':'')+'" id="who">'+(eu?'✓ '+esc(eu[1])+' · '+esc(eu[2]||""):M.resp.mat?'Matrícula não encontrada na base':'')+'</div><div class="em">Informe uma matrícula válida.</div></label></div>'+
-  '<div class="card"><h2>Missão</h2><div class="g2"><label class="f" id="f-mis"><span>Nome da missão *</span><input class="in" id="mis" list="dl" placeholder="Ex.: Missão Adega, Operação Recebimento" value="'+esc(M.missao)+'"><datalist id="dl"><option value="Missão Adega"><option value="Operação Recebimento"><option value="Missão Inventário"><option value="Missão Reposição"><option value="Missão Separação"></datalist><div class="em">Informe o nome da missão.</div></label>'+
+  '<div class="card"><h2>Missão</h2><div class="g2"><label class="f" id="f-mis"><span>Nome da missão *</span><input class="in" id="mis" list="dl" placeholder="Ex.: Missão Adega, Operação Recebimento" value="'+esc(M.missao)+'"><datalist id="dl"><option value="Missão Adega"><option value="Operação Recebimento"><option value="Missão Inventário"><option value="Missão Reposição"><option value="Missão Separação"><option value="Missão Armazenagem"></datalist><div class="em">Informe o nome da missão.</div></label>'+
   '<label class="f" id="f-dt"><span>Data *</span><input class="in" type="date" id="dt" value="'+M.data+'"><div class="em">Informe a data.</div></label></div>'+
   '<div class="f" id="f-set" style="margin-bottom:12px"><span class="lbl">Setor responsável *</span><div class="sets" role="radiogroup">'+SET.map(s=>'<button type="button" role="radio" aria-checked="'+(M.setor===s)+'" data-s="'+esc(s)+'">'+esc(s)+'</button>').join("")+'</div><div class="em">Escolha o setor responsável.</div></div>'+
   '<div class="g2"><label class="f" id="f-v"><span>Valor da missão por pessoa (R$) *</span><input class="in" id="vl" inputmode="decimal" value="'+String(M.valor).replace(".",",")+'"><div class="chips">'+[50,100,150,200,250].map(v=>'<button type="button" class="chip" data-v="'+v+'">R$ '+v+'</button>').join("")+'</div><div class="em">Valor inválido.</div></label>'+
