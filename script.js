@@ -493,7 +493,7 @@ window.addEventListener("online",()=>{enviarColabs();toast("Internet de volta. E
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sheetSync();});
 setInterval(()=>{if(navigator.onLine&&sheetPending())sheetSync();},45000);
 $("g-url").value=SHEET_URL;
-$("g-save").onclick=()=>{const u=$("g-url").value.trim();
+$("g-url-save").onclick=()=>{const u=$("g-url").value.trim();
   if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)){setErr("g-url-f","Cole o URL do app da Web do Apps Script (termina em /exec).");return;}
   setErr("g-url-f","");SHEET_URL=u||SHEET_DEFAULT;$("g-url").value=SHEET_URL;store.set("audcd_sheet_url",u===SHEET_DEFAULT?"":u);lastSheetErr="";paintSync();toast("Endereço salvo. Enviando pendentes…");sheetSync().then(n=>n&&toast(n+" lançamento"+(n>1?"s enviados":" enviado")+" à planilha."));};
 $("g-send").onclick=async()=>{if(!SHEET_URL){toast("Configure o endereço do envio primeiro.");return;}if(!navigator.onLine){toast("Sem internet agora.");return;}const n=await sheetSync();toast(n?n+" enviado"+(n>1?"s":"")+" à planilha.":"Nada pendente ou envio bloqueado.");};
@@ -2174,9 +2174,9 @@ $("s-qtd").addEventListener("input",paintSAC);
 document.querySelectorAll("#s-mot button").forEach(b=>b.addEventListener("click",()=>{SCX.mot=b.dataset.m;setErr("s-mot-f","");paintSAC();}));
 document.querySelectorAll("#s-modo button").forEach(b=>b.addEventListener("click",()=>{SCX.modo=b.dataset.sm;paintSAC();if(SCX.modo==="hist"&&!SH.rows)carregarSac();}));
 const scQ=()=>{const v=String($("s-qtd").value).trim();return v===""?0:Math.max(0,parseInt(v,10)||0);};
-function paintSAC(){if(!$("s-valor"))return;document.querySelectorAll("#s-modo button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sm===SCX.modo)));
+function paintSAC(){if(!$("sc-valor"))return;document.querySelectorAll("#s-modo button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sm===SCX.modo)));
   $("s-lancar").hidden=SCX.modo!=="lancar";$("s-hist").hidden=SCX.modo!=="hist";if(SCX.modo==="hist"){renderSacHist();return;}
-  const vl=SCX.prod!=null?P.vl[SCX.prod]:0,q=scQ();$("s-valor").textContent=BRL.format(q*vl);$("s-calc").textContent=q+" un × "+BRL.format(vl)+" (Vl. ult. entrada 286)";
+  const vl=SCX.prod!=null?P.vl[SCX.prod]:0,q=scQ();$("sc-valor").textContent=BRL.format(q*vl);$("s-calc").textContent=q+" un × "+BRL.format(vl)+" (Vl. ult. entrada 286)";
   $("s-data").textContent=fmtDT(new Date()).slice(0,10);$("s-reg").textContent=(nomeAud()||"—")+" · matrícula "+(auditor||"—");
   document.querySelectorAll("#s-mot button").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.m===SCX.mot)));
   const fb=$("s-fotos");fb.innerHTML=SCX.fotos.map((s,i)=>'<div class="ph-it"><img src="'+s+'" alt="Foto '+(i+1)+'"><button type="button" data-i="'+i+'" aria-label="Remover foto">×</button></div>').join("");
@@ -2563,7 +2563,7 @@ function invKpis(s,p,pl){const dl=(c,pv,inv)=>{if(pv==null)return "";const x=inv
 function invTab(L,cols,vazio){if(!L.length)return '<p class="note">'+(vazio||"Sem dados.")+'</p>';return '<div class="cv-tw"><table class="cv-t inv-t"><thead><tr><th>#</th><th>Código</th><th>Produto</th><th>Departamento</th>'+cols.map(c=>'<th class="n">'+c.h+'</th>').join("")+'</tr></thead><tbody>'+
   L.map((p,i)=>'<tr><td class="inv-i">'+(i+1)+'</td><td><b>'+esc(p.c)+'</b></td><td>'+esc(p.d)+'</td><td>'+esc(p.dep)+'</td>'+cols.map(c=>'<td class="n '+(c.cls?c.cls(p):"")+'">'+c.f(p)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';}
 const INV_CN={h:"Lançam.",f:p=>cvFmt(p.n)},INV_CQ={h:"Qtd.",f:p=>cvFmt(p.q)},INV_CV={h:"Resultado",f:p=>BRL.format(p.v),cls:p=>p.v>=0?"inv-p":"inv-n"};
-const invSel=(id,vals,lab,cur)=>'<select class="pcg-in" id="'+id+'">'+vals.map(v=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(lab(v))+'</option>').join("")+'</select>';
+const invSel=(id,vals,lab,cur)=>'<select class="pcg-in" id="'+id+'" aria-label="'+(/mes/.test(id)?"Escolher o mês":/dep/.test(id)?"Escolher o departamento":"Escolher")+'">'+vals.map(v=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(lab(v))+'</option>').join("")+'</select>';
 /* ---------- gráficos do inventário (v2): mapa de departamentos, Pareto das perdas, calendário de calor,
    acumulado, mapa de calor departamento × mês, gráfico de inclinação e halteres ---------- */
 const invA=(v,mx)=>mx?Math.max(.16,Math.min(1,Math.sqrt(Math.abs(v)/mx))):.16;
@@ -2690,7 +2690,7 @@ function invPaint(){const box=$("inv");if(!box)return;const pb=podeVer("bases"),
   let h='<div class="cv-fonte"><span>Ajustes de inventário: <b>'+(INV.rows.length?cvFmt(INV.rows.length)+' lançamentos de '+invBr(D[0])+' a '+invBr(D[D.length-1]):'nenhuma base importada')+'</b>'+(INV.rows.length?' · '+(INV.src==="base"?"planilha original do painel":"atualizada em "+esc(INV.em)+(INV.por?" por "+esc(INV.por):"")):"")+'</span>'+(INV.sync?'<span>'+esc(INV.sync)+'</span>':'')+(ed?'<label class="link inv-up">Importar planilha<input type="file" id="inv-file" accept=".xlsx,.xls,.csv" hidden></label>':'')+(pb?'<button type="button" class="link" data-cvgo="bases">Bases e planilhas →</button>':'')+'</div>';
   if(!INV.rows.length){box.innerHTML=h+'<div class="block"><p class="note">'+(ed?'Importe a planilha de ajustes de inventário (colunas Código, Descrição, Operação, Data Inventário, Quantidade, Vlr. de Ajuste e Departamento) em <b>Bases e planilhas</b>.':'O painel aparece aqui assim que a base de inventário for importada.')+'</p></div>';return;}
   const deps=[...new Set(INV.rows.map(r=>r.dep))].sort((a,b)=>a===INV_SD?1:b===INV_SD?-1:a.localeCompare(b,"pt-BR"));if(INV.dep&&!deps.includes(INV.dep))INV.dep="";
-  h+='<div class="pcg-top"><div class="pcg-tabs" role="tablist">'+INV_TABS.map(([id,l])=>'<button type="button" role="tab" aria-selected="'+(INV.tab===id)+'" data-invtab="'+id+'"'+(INV.tab===id?' class="on"':'')+'>'+l+'</button>').join("")+'</div><div class="pcg-ctl"><span class="pcg-sm">Departamento</span><select class="pcg-in" id="inv-dep"><option value="">Todos</option>'+deps.map(d=>'<option'+(d===INV.dep?' selected':'')+'>'+esc(d)+'</option>').join("")+'</select></div></div>';
+  h+='<div class="pcg-top"><div class="pcg-tabs" role="tablist">'+INV_TABS.map(([id,l])=>'<button type="button" role="tab" aria-selected="'+(INV.tab===id)+'" data-invtab="'+id+'"'+(INV.tab===id?' class="on"':'')+'>'+l+'</button>').join("")+'</div><div class="pcg-ctl"><span class="pcg-sm">Departamento</span><select class="pcg-in" id="inv-dep" aria-label="Escolher o departamento"><option value="">Todos</option>'+deps.map(d=>'<option'+(d===INV.dep?' selected':'')+'>'+esc(d)+'</option>').join("")+'</select></div></div>';
   const rows=invF();h+=({res:invVRes,dia:invVDia,mes:invVMes,ano:invVAno,cmp:invVCmp}[INV.tab]||invVDia)(rows);
   const ae=document.activeElement,keep=ae&&ae.id&&box.contains(ae)?ae.id:null,pos=keep&&ae.selectionStart;box.innerHTML=h;if(keep&&$(keep)){$(keep).focus();try{if(pos!=null)$(keep).setSelectionRange(pos,pos);}catch(e){}}}
 async function invAbrir(){await invLoad();invPaint();if(await invSync())invPaint();}
@@ -4693,7 +4693,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","pp"]],["Controle de Estoque",["rot","lib","curva","curvaa","shl","vales","cvl","mis"]],["Subsetores de Controle de Estoque",["dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Controle de Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros","painel"]],["Recebimento",["rcha"]],["Sistema",["bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v246</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v247</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -4790,7 +4790,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v246</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v247</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -5228,9 +5228,9 @@ function gmCard(m,R){const st=gmStatus(m.ref),falta=!m.inv&&m.pct!=null&&m.pct<1
     '<p class="gm-sub">'+esc(m.sub)+'</p></div>';}
 function gmPerBar(){return '<div class="gm-bar"><div class="seg" role="group"><button type="button" data-gper="semana" aria-pressed="'+(GM.per==="semana")+'">Semana</button><button type="button" data-gper="mes" aria-pressed="'+(GM.per==="mes")+'">Mês</button></div>'+
   '<div class="gm-nav"><button type="button" class="btn sm" data-goff="-1" aria-label="Anterior">‹</button><b>'+esc(gmPeriodo(GM.per,GM.off).lab)+'</b><button type="button" class="btn sm" data-goff="1" aria-label="Próximo"'+(GM.off>=0?" disabled":"")+'>›</button></div>'+
-  '<button type="button" class="btn sm" id="gm-upd">Atualizar</button></div>';}
+  '<button type="button" class="btn sm" data-gupd="1">Atualizar</button></div>';}
 function gmBindBar(fn){document.querySelectorAll("[data-gper]").forEach(b=>b.onclick=()=>{GM.per=b.dataset.gper;GM.off=0;fn();});document.querySelectorAll("[data-goff]").forEach(b=>b.onclick=()=>{GM.off=Math.min(0,GM.off+ +b.dataset.goff);fn();});
-  const u=$("gm-upd");if(u)u.onclick=async()=>{u.disabled=true;u.textContent="Atualizando…";GM.users=null;await Promise.all([carregarFech(true),gmUsuarios(),gmValidade(true)]);fn();};}
+  document.querySelectorAll("[data-gupd]").forEach(u=>u.onclick=async()=>{u.disabled=true;u.textContent="Atualizando…";GM.users=null;try{await Promise.all([carregarFech(true),gmUsuarios(),gmValidade(true)]);}finally{u.disabled=false;u.textContent="Atualizar";}fn();});}
 const GM_VELHO=5*60e3;
 async function gmPrep(fn){if(GM.busy)return;const agora=Date.now(),fV=!FECH.dados||!FECH.fresh||agora-FECH.fresh>GM_VELHO,vV=!GM.vm||agora-(GM.vmEm||0)>2*GM_VELHO;
   const falta=fV||vV||!GM.cfg||!GM.users||!GM.rot||agora-(GM.rotEm||0)>2*GM_VELHO;if(!falta)return;if(!navigator.onLine&&FECH.dados&&GM.cfg&&GM.users)return;if(agora-(GM.prepEm||0)<30e3)return;GM.prepEm=agora;GM.busy=true;
