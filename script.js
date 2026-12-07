@@ -2368,17 +2368,20 @@ async function ceMarcar(regs,d){try{await ppPost({acao:"cha_salvar",data:ceBr(d)
 function ceLancs(){return (CE.lanc||[]).filter(l=>l._d>=CE.cDe&&l._d<=CE.cAte);}
 /* ocorrências de conferente: auditoria de cargas + divergências da auditoria de BOX */
 function ceCargasConf(D){return fxRows(D.cargas).concat(fxRows(D.box).filter(r=>r.Resultado==="Com divergência"&&r.Codigo_Produto&&r.Causador).map(r=>Object.assign(r,{_box:1})));}
+/* erros só contam para Wagner e Leandro Joaquim a partir de 07/12/2026 (os registros antigos do Elton passaram para o Wagner, mas os erros dele não valem) */
+const ERR_INI={"10002939":new Date("2026-12-07T00:00:00").getTime(),"10002703":new Date("2026-12-07T00:00:00").getTime()};
+const errOk=(mat,ts)=>{const t=ERR_INI[String(mat||"").trim()];return !t||!ts||ts>=t;};
 function ceErros(de,ate){const a=new Date(de+"T00:00:00").getTime(),b=new Date(ate+"T23:59:59").getTime(),noP=L=>fxRows(L).filter(r=>r.ts>=a&&r.ts<=b),D=FECH.dados||{},E={};
-  const add=(mat,nome,tipo,v)=>{mat=String(mat||"").trim();const k=mat||("nome:"+nome);if(!mat&&!nome)return;const x=E[k]=E[k]||{mat,nome:nome||"",n:{},v:0,tot:0};x.n[tipo]=(x.n[tipo]||0)+1;x.v+=v;x.tot++;};
+  const add=(mat,nome,tipo,v,ts)=>{mat=String(mat||"").trim();const k=mat||("nome:"+nome);if(!mat&&!nome)return;if(!errOk(mat,ts))return;const x=E[k]=E[k]||{mat,nome:nome||"",n:{},v:0,tot:0};x.n[tipo]=(x.n[tipo]||0)+1;x.v+=v;x.tot++;};
   /* conferente (auditoria de cargas): 1º erro R$ 10 (configurável) e o valor dobra a cada novo erro do mesmo conferente no mês: 10, 20, 40, 80… */
   {const V0=CE.cfg.valores,base=V0.conf_aud_base!=null&&V0.conf_aud_base!==""?+V0.conf_aud_base:10,mi=new Date(ate.slice(0,8)+"01T00:00:00").getTime(),seq={};
     ceCargasConf(D).filter(r=>r.Causador!=="Separador"&&r.ts>=Math.min(a,mi)&&r.ts<=b).sort((x,y)=>x.ts-y.ts).forEach(r=>{const p=causadorDe(r),k=String(p.m||"").trim()||("nome:"+p.n),i=r.ts>=mi?(seq[k]=(seq[k]||0)+1):1;if(r.ts<a)return;
-      add(p.m,p.n,"conf_carga",pnum(r.Valor_Total));const x=E[String(p.m||"").trim()||("nome:"+p.n)];if(x)x.pc=(x.pc||0)+base*Math.pow(2,i-1);});}
-  noP(D.sac).filter(sacValida).forEach(r=>add(r.Matricula_Conferente,r.Conferente,r.Motivo==="Sobra"?"sac_sobra":"sac_falta",pnum(r.Valor)));
-  {const g={};noP(D.ruas).filter(r=>pbool(r.Possui_NC)).map(ncRepFix).forEach(r=>{(g[ncRuaK(r)]=g[ncRuaK(r)]||[]).push(r);});Object.values(g).forEach(L=>add(L[0].Matricula_Colaborador_NC,L[0].Nome_Colaborador_NC,"rep_rua",L.reduce((s,r)=>s+pnum(r.Valor_Divergencia),0)));}
-  noP(D.retorno).filter(r=>pbool(r.Possui_NC)).forEach(r=>add(r.Matricula_Colaborador_NC,r.Nome_Colaborador_NC,"rep_ret",pnum(r.Valor_Divergencia)));
-  noP(D.aero).forEach(r=>add(r.Matricula_Operador,r.Operador,"oper_aero",pnum(r["Vlr. Total"])));
-  noP(D.contagem).filter(cntSemFoto).forEach(r=>add(r.Matricula_Auditor,r.Nome_Auditor,"aud_sem_foto",0));
+      if(!errOk(p.m,r.ts))return;add(p.m,p.n,"conf_carga",pnum(r.Valor_Total),r.ts);const x=E[String(p.m||"").trim()||("nome:"+p.n)];if(x)x.pc=(x.pc||0)+base*Math.pow(2,i-1);});}
+  noP(D.sac).filter(sacValida).forEach(r=>add(r.Matricula_Conferente,r.Conferente,r.Motivo==="Sobra"?"sac_sobra":"sac_falta",pnum(r.Valor),r.ts));
+  {const g={};noP(D.ruas).filter(r=>pbool(r.Possui_NC)).map(ncRepFix).forEach(r=>{(g[ncRuaK(r)]=g[ncRuaK(r)]||[]).push(r);});Object.values(g).forEach(L=>add(L[0].Matricula_Colaborador_NC,L[0].Nome_Colaborador_NC,"rep_rua",L.reduce((s,r)=>s+pnum(r.Valor_Divergencia),0),L[0].ts));}
+  noP(D.retorno).filter(r=>pbool(r.Possui_NC)).forEach(r=>add(r.Matricula_Colaborador_NC,r.Nome_Colaborador_NC,"rep_ret",pnum(r.Valor_Divergencia),r.ts));
+  noP(D.aero).forEach(r=>add(r.Matricula_Operador,r.Operador,"oper_aero",pnum(r["Vlr. Total"]),r.ts));
+  noP(D.contagem).filter(cntSemFoto).forEach(r=>add(r.Matricula_Auditor,r.Nome_Auditor,"aud_sem_foto",0,r.ts));
   const V=CE.cfg.valores;Object.values(E).forEach(x=>x.desc=COM_ERROS.reduce((s,[t])=>s+(t==="conf_carga"?(x.pc||0):(x.n[t]||0)*(+V[t]||0)),0));return E;}
 const CE_GRP={conf:["conf_carga","sac_falta","sac_sobra"],rep:["rep_rua","rep_ret"],oper:["oper_aero"],aud:["aud_sem_foto"]};
 function ceBonus(de,ate){const a=new Date(de+"T00:00:00").getTime(),b=new Date(ate+"T23:59:59").getTime(),noP=L=>fxRows(L).filter(r=>r.ts>=a&&r.ts<=b),D=FECH.dados||{},V=CE.cfg.valores,P=CE.cfg.repasses||CE_REP0,B={};
@@ -3986,7 +3989,7 @@ const ROT_CFG0={respFat:"10000985",fatEquipe:FAT_EQ0,vFatFalta:1.5,resp1707:"100
 const rotCfg=()=>{const C=Object.assign({},ROT_CFG0,(CE.cfg&&CE.cfg.rotinas)||{});if(C.autoAero==="10002564")C.autoAero="10002703";["resp1350","imp1350","respChep","resp8066","cped","respFat","fatEquipe","respPro"].forEach(k=>{if(!C[k])C[k]=ROT_CFG0[k];});if(C.vPctPro==null||C.vPctPro==="")C.vPctPro=0.5;if(C.vFatFalta==null||C.vFatFalta==="")C.vFatFalta=1.5;return C;};
 const rotTab=k=>ceRows(CE.rot&&CE.rot[k]);
 function rotDias(de,ate){const out=[];let d=new Date(de+"T12:00:00");const fim=new Date(ate+"T12:00:00");while(d<=fim){const w=d.getDay();if(w!==0&&w!==6)out.push(rotIso(d));d.setDate(d.getDate()+1);}return out;}
-function rotPenal(de,ate){const C=rotCfg(),P=[],add=(mat,data,tipo,txt,v)=>{if(mat&&v&&data>=de&&data<=ate)P.push({mat:String(mat),data,tipo,txt,v:+v});};
+function rotPenal(de,ate){const C=rotCfg(),P=[],add=(mat,data,tipo,txt,v)=>{if(mat&&v&&data>=de&&data<=ate&&errOk(mat,new Date(data+"T12:00:00").getTime()))P.push({mat:String(mat),data,tipo,txt,v:+v});};
   if(!CE.rot)return P;
   // 1707: item no mesmo endereço por 48h ou mais (conta uma vez; sair depois não desfaz)
   const r17=rotTab("r1707"),dias17=[...new Set(r17.map(r=>ceIso(r.Data_Importacao)))].sort(),pres={};r17.forEach(r=>{(pres[r.Chave]=pres[r.Chave]||{r,d:new Set()}).d.add(ceIso(r.Data_Importacao));});
@@ -4790,7 +4793,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac"]],["Solicitação Operacional",["lib","vales","cvl","mis","chres"]],["Controle de Estoque",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Estoque",["metas","desemp","feedback","ncaud","ocio","cha","com","fechamento","registros"]],["Recebimento",["rcha"]],["Prevenção de Perdas",["pp"]],["Sistema",["rot","bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v256</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v257</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -4887,7 +4890,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v256</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v257</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -5414,7 +5417,7 @@ function ncaAbrir(r){openDoc({html:ncaDoc(r),multi:false,name:"NC_Auditor_"+r.ID
 /* NCs apagadas pelo gestor (planilha + este aparelho): não voltam nem são geradas de novo */
 function ncaExcl(){const S=new Set((FECH.dados&&FECH.dados.ncaudExcl)||[]);try{(store.get("audcd_nca_excl",[])||[]).forEach(x=>S.add(String(x)));}catch(e){}return S;}
 const NC_GESTOR={mat:"10002001",nome:"MATEUS CARDOSO PEREIRA"},ncaGest=r=>Object.assign({},r,{Matricula_Auditor:NC_GESTOR.mat,Nome_Auditor:NC_GESTOR.nome});
-function ncaLista(){const X=ncaExcl(),s=fxRows(FECH.dados&&FECH.dados.ncaud),ids=new Set(s.map(r=>r.ID_Auditoria));return s.concat(allRecs().filter(r=>r._aba==="ncaud"&&!ids.has(r.ID_Auditoria))).filter(r=>!X.has(String(r.ID_Auditoria))).map(ncaGest).sort((a,b)=>(b.ts||0)-(a.ts||0));}
+function ncaLista(){const X=ncaExcl(),s=fxRows(FECH.dados&&FECH.dados.ncaud),ids=new Set(s.map(r=>r.ID_Auditoria));return s.concat(allRecs().filter(r=>r._aba==="ncaud"&&!ids.has(r.ID_Auditoria))).filter(r=>!X.has(String(r.ID_Auditoria))&&errOk(r.Matricula_Colaborador,r.ts)).map(ncaGest).sort((a,b)=>(b.ts||0)-(a.ts||0));}
 async function ncaExcluir(r){const ID=String(r.ID_Auditoria);
   const mot=prompt("Apagar a não conformidade "+ID+" de "+gmTitulo(r.Nome_Colaborador||"")+" ("+(r.Tipo||"")+")?\n\nEla sai do app e da aba NC_Auditores (fica registrada em NC_Auditores_Excluidas) e não é gerada de novo. Não dá para desfazer.\n\nMotivo da exclusão:","");
   if(mot===null)return;if(!mot.trim()){toast("Informe o motivo para apagar.");return;}
@@ -5540,7 +5543,7 @@ async function ncaGerarAuto(){if(GM.autoBusy||!gPerm("ce_gest")||!FECH.fresh||DE
   GM.autoBusy=true;try{await Promise.all([gmCarregarCfg(),gmUsuarios(),gmValidade()]);
     const R=gmCalc(P);Object.values(R.M).forEach(m=>{m.rit=1;});const wk=new Date(P.de),wkS=wk.getFullYear()+String(wk.getMonth()+1).padStart(2,"0")+String(wk.getDate()).padStart(2,"0");
     const ex=new Set(ncaTodas().map(r=>String(r.ID_Auditoria)));ncaExcl().forEach(x=>ex.add(x));const seg=ncaSeg(P);let n=0;
-    for(const x of R.L){const F=ncaFalhas(R,x);if(!F.length)continue;const id="NCA-A"+wkS+"-"+(x.mat||gmNk(x.nome).replace(/ /g,""));if(ex.has(id))continue;const now=new Date();
+    for(const x of R.L){if(!errOk(x.mat,new Date(P.de).getTime()))continue;const F=ncaFalhas(R,x);if(!F.length)continue;const id="NCA-A"+wkS+"-"+(x.mat||gmNk(x.nome).replace(/ /g,""));if(ex.has(id))continue;const now=new Date();
       await saveRec({_aba:"ncaud",ID_Auditoria:id,Data:fdISO(todayISO()),DataHora:fmtDT(now),ts:now.getTime(),Matricula_Auditor:NC_GESTOR.mat,Nome_Auditor:NC_GESTOR.nome,Matricula_Colaborador:x.mat,Nome_Colaborador:x.nome,Tipo:NCA_TIPO_META,
         Meta:F.map(f=>f.m.t).join(" · "),Periodo:P.lab,Meta_Valor:F.map(f=>f.m.k==="vld"?f.meta+" itens":gmFmt(f.m,f.meta)).join(" · "),Realizado:F.map(f=>f.m.k==="vld"?f.real+" itens":gmFmt(f.m,f.real)).join(" · "),Percentual:F.map(f=>Math.round(f.pct*100)+"%").join(" · "),
         Descricao:"Gerada automaticamente no fechamento da semana ("+P.lab+"). O colaborador não atingiu o resultado esperado até sexta-feira: "+F.map(f=>f.txt).join("; ")+". Orientação: "+F.map(f=>GM_DICA[f.k]).filter(Boolean).join(" "),
@@ -5828,7 +5831,7 @@ async function gsAviso(){if(DEMO||!SHEET_URL||!(ehAdm()||gPerm("ce_gest"))||!nav
   box.insertAdjacentHTML("afterbegin",'<div id="gs-av" class="hm-card" style="border:1px solid #FCA5A5;background:#FEF2F2;color:#7F1D1D;margin-bottom:12px;text-align:left;padding:12px 14px"><b>Apps Script desatualizado: o link do app roda a versão '+GM.gsv+' e precisa da '+GS_MIN+'.</b><small style="display:block;margin-top:4px">Enquanto isso, NC dos auditores, exclusões e acessos novos não chegam à planilha. No editor do Apps Script: cole o código novo, salve e vá em Implantar → Gerenciar implantações → escolha a implantação com ID terminado em <b>'+esc(sheetIdCurto(SHEET_URL))+'</b> → lápis → Versão: Nova versão → Implantar.</small></div>');}
 /* aviso ao gestor: contagens de ruas lançadas sem foto no mês */
 function cntSemFotoAviso(n){const box=$("com");if(!box||DEMO||!(ehGest()||temPerm("aud_com")))return;const D=FECH.dados;if(!D||!D.contagem){if((n||0)<4)setTimeout(()=>cntSemFotoAviso((n||0)+1),4000);return;}
-  const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);const L=fxRows(D.contagem).filter(r=>r.ts>=m0.getTime()&&cntSemFoto(r));const old=$("cnt-sf");if(old)old.remove();if(!L.length)return;
+  const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);const L=fxRows(D.contagem).filter(r=>r.ts>=m0.getTime()&&cntSemFoto(r)&&errOk(r.Matricula_Auditor,r.ts));const old=$("cnt-sf");if(old)old.remove();if(!L.length)return;
   const por={};L.forEach(r=>{const p=(typeof gmPessoa==="function"&&gmPessoa(r.Matricula_Auditor,r.Nome_Auditor))||{mat:r.Matricula_Auditor,nome:r.Nome_Auditor};const k=p.mat||p.nome;(por[k]=por[k]||{n:0,nome:p.nome||p.mat,ult:""}).n++;por[k].ult=r.Data;});
   box.insertAdjacentHTML("afterbegin",'<div id="cnt-sf" class="hm-card" style="border:1px solid #FCA5A5;background:#FEF2F2;color:#7F1D1D;margin-bottom:12px;text-align:left;padding:12px 14px"><b>'+L.length+' contagem(ns) de ruas lançada(s) sem foto neste mês</b><small style="display:block;margin-top:4px">'+Object.values(por).sort((a,b)=>b.n-a.n).map(x=>esc(gmTitulo?gmTitulo(x.nome):x.nome)+': '+x.n+' (última em '+esc(x.ult)+')').join(" · ")+'</small><small style="display:block;margin-top:4px">O valor do desconto por lançamento sem foto é definido em Comissão → Atividades e valores → Desconto por erro.</small></div>');}
 
