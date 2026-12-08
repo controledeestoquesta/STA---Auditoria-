@@ -565,6 +565,8 @@ html.mob nav.mb-dock .mn-btn{flex:0 0 64px!important}
 html.mob #home{display:flex;flex-direction:column;gap:14px}
 html.mob #home .hm-hero{order:1;min-height:0!important;height:auto!important;padding-bottom:0!important}html.mob #home .hm-tx h2{font-size:1.75rem!important}
 html.mob #home .hm-hero svg{display:none}
+html.mob #home .hm-hero{display:flex!important;flex-direction:column}html.mob #home .hm-hero .hm-tx{order:1}
+html.mob #home .hm-hero svg.hm-scene{display:block!important;order:2;position:relative!important;right:auto;bottom:auto!important;width:100%!important;height:104px!important;margin-top:-6px;-webkit-mask-image:none;mask-image:none}
 html.mob #home .hm-hero .hm-sky{position:absolute!important;inset:0!important;min-height:0!important;height:auto!important}
 html.mob #home .hm-hero .hm-tx{position:relative!important;padding:18px 18px 16px!important}
 html.mob #home .hm-cols{order:2;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px}html.mob #home .hm-cols>*{min-width:0;width:auto}
