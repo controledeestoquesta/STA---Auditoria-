@@ -5020,7 +5020,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac"]],["Solicitação Operacional",["lib","vales","cvl","mis","chres","coz"]],["Controle de Estoque",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Estoque",["metas","desemp","feedback","ncaud","ncenc","ocio","cha","com","fechamento","registros"]],["Recebimento",["rcha"]],["Separação",["sep"]],["Prevenção de Perdas",["pp","cozv"]],["Sistema",["rot","bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v282</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v283</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -5117,7 +5117,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v282</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v283</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -6026,6 +6026,17 @@ BAND.inicio=["Início","Seu dia no CD Santa Therezinha."];
 const HM_GR=[["Lançamentos de auditoria","#103F79",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas","#8B5CF6",["adega","sac"]],["Solicitação Operacional","#0891B2",["lib","vales","cvl","mis","chres","coz"]],["Controle de Estoque","#0D9488",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes","#0369A1",["rtz","pcg","sol","sct"]],["Gestão Estoque","#7C3AED",["metas","desemp","feedback","ncaud","ncenc","ocio","cha","com","fechamento","registros"]],["Recebimento","#0EA5E9",["rcha"]],["Separação","#7C3AED",["sep"]],["Prevenção de Perdas","#DC2626",["pp","cozv"]],["Sistema","#475569",["rot","bases","admin"]]];
 const HM={i:0,t:null};
 function hmSaud(){const h=new Date().getHours();return h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";}
+/* caminhão da tela inicial; em dezembro ganha um toque de Natal (até 25/12) ou de Ano-Novo (26 a 31/12) */
+function hmFesta(){const d=new Date();if(d.getMonth()!==11)return "";return d.getDate()<=25?"natal":"ano";}
+function hmCamiao(){const F=hmFesta(),ano=new Date().getFullYear()+1;let bau='<rect x="0" y="150" width="150" height="62" rx="4" fill="#F8FAFC"/><rect x="0" y="150" width="150" height="14" fill="'+(F==="ano"?"#B45309":"#2563EB")+'"/>',extra="",txt='<text x="75" y="192" text-anchor="middle" font-size="15" font-weight="800" fill="#1E3A8A" font-family="Arial">STA</text>';
+  if(F==="natal"){/* baú vira um presente: fita vermelha, laço e um cordão de luzes discreto */
+    bau+='<rect x="96" y="150" width="9" height="62" fill="#DC2626"/><g transform="translate(100.5,150)"><path d="M0 0c-6-12-20-12-18-3c2 6 12 5 18 3z" fill="#DC2626"/><path d="M0 0c6-12 20-12 18-3c-2 6-12 5-18 3z" fill="#B91C1C"/><circle r="3.4" fill="#F59E0B"/></g>';
+    extra='<g class="hm-luz">'+[14,32,50,68,86,118,136].map((x,i)=>'<circle cx="'+x+'" cy="157" r="2.6" fill="'+["#FCD34D","#F87171","#FFFFFF"][i%3]+'" style="animation-delay:'+(i*.25)+'s"/>').join("")+'</g>';
+    txt='<text x="48" y="185" text-anchor="middle" font-size="15" font-weight="800" fill="#1E3A8A" font-family="Arial">STA</text><text x="48" y="198" text-anchor="middle" font-size="7.5" font-weight="700" fill="#DC2626" font-family="Arial">BOAS FESTAS</text>';}
+  else if(F==="ano"){/* faixa dourada, o ano que chega e três brilhos piscando */
+    txt='<text x="75" y="186" text-anchor="middle" font-size="13" font-weight="800" fill="#1E3A8A" font-family="Arial">STA</text><text x="75" y="204" text-anchor="middle" font-size="13" font-weight="900" fill="#B45309" font-family="Arial" letter-spacing="1">'+ano+'</text>';
+    extra='<g class="hm-bri">'+[[22,138,1],[70,130,.8],[128,140,1.1]].map(([x,y,s],i)=>'<path d="M0-7L1.6-1.6L7 0L1.6 1.6L0 7L-1.6 1.6L-7 0L-1.6-1.6Z" fill="#F59E0B" transform="translate('+x+','+y+') scale('+s+')" style="animation-delay:'+(i*.5)+'s"/>').join("")+'</g>';}
+  return '<g class="hm-cam'+(F?' hm-'+F:'')+'">'+bau+txt+extra+'<path d="M150 168h34l22 22v22h-56z" fill="#1D4ED8"/><rect x="160" y="174" width="24" height="16" rx="2" fill="#BFDBFE"/>'+(F==="natal"?'<path d="M161 168q11-14 22 0z" fill="#DC2626"/><rect x="159" y="166" width="26" height="4" rx="2" fill="#fff"/><circle cx="183" cy="160" r="3" fill="#fff"/>':'')+'<circle cx="30" cy="214" r="11" fill="#0F172A"/><circle cx="120" cy="214" r="11" fill="#0F172A"/><circle cx="185" cy="214" r="11" fill="#0F172A"/></g>';}
 function hmCena(){/* ilustração animada do CD: porta-paletes, empilhadeira e caminhão */
   const rack=(x)=>{let s='<g transform="translate('+x+',0)"><rect x="0" y="60" width="6" height="160" fill="#1E3A8A"/><rect x="114" y="60" width="6" height="160" fill="#1E3A8A"/>';
     [100,150,200].forEach(y=>{s+='<rect x="0" y="'+y+'" width="120" height="5" fill="#F59E0B"/>';});
@@ -6036,7 +6047,7 @@ function hmCena(){/* ilustração animada do CD: porta-paletes, empilhadeira e c
     '<g class="hm-par2">'+rack(430)+rack(570)+rack(710)+'</g>'+
     '<rect x="0" y="220" width="900" height="40" fill="#0B2A5B"/><g class="hm-faixa">'+Array.from({length:30},(_,i)=>'<rect x="'+(i*60)+'" y="236" width="30" height="4" fill="#FCD34D"/>').join("")+'</g>'+
     '<g class="hm-emp"><rect x="0" y="176" width="58" height="34" rx="4" fill="#F59E0B"/><rect x="10" y="150" width="30" height="30" rx="3" fill="none" stroke="#0F172A" stroke-width="4"/><rect x="58" y="120" width="6" height="92" fill="#334155"/><rect x="64" y="188" width="34" height="5" fill="#334155"/><rect class="hm-carga" x="66" y="160" width="30" height="28" rx="2" fill="#D6A35C"/><circle cx="14" cy="214" r="9" fill="#0F172A"/><circle cx="46" cy="214" r="9" fill="#0F172A"/></g>'+
-    '<g class="hm-cam"><rect x="0" y="150" width="150" height="62" rx="4" fill="#F8FAFC"/><rect x="0" y="150" width="150" height="14" fill="#2563EB"/><text x="75" y="192" text-anchor="middle" font-size="15" font-weight="800" fill="#1E3A8A" font-family="Arial">STA</text><path d="M150 168h34l22 22v22h-56z" fill="#1D4ED8"/><rect x="160" y="174" width="24" height="16" rx="2" fill="#BFDBFE"/><circle cx="30" cy="214" r="11" fill="#0F172A"/><circle cx="120" cy="214" r="11" fill="#0F172A"/><circle cx="185" cy="214" r="11" fill="#0F172A"/></g>'+
+    hmCamiao()+
     '</svg>';}
 function hmHoje(){const t0=new Date();t0.setHours(0,0,0,0);const T=t0.getTime(),A=allRecs().filter(r=>(r.ts||0)>=T),M=A.filter(r=>String(r.Matricula_Auditor)===String(auditor));
   const pend=[...HIST.values()].filter(r=>r._sheet!==SHEET_URL&&String(r.Matricula_Auditor||auditor)===String(auditor)).length+vlcFilaLer().filter(x=>x.auditor===auditor).length;
@@ -6115,14 +6126,14 @@ function paintInicio(){const box=$("home");if(!box)return;setTimeout(gsAviso,50)
 (function(){const s=document.createElement("style");s.textContent=`
 body.is-home .band{display:none}
 .view:not([hidden]){animation:vw-in .28s ease-out}@keyframes vw-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.view:not([hidden]){animation:none}.hm-emp,.hm-cam,.hm-faixa,.hm-tk-in,.hm-cx{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.view:not([hidden]){animation:none}.hm-emp,.hm-cam,.hm-faixa,.hm-tk-in,.hm-cx,.hm-luz circle,.hm-bri path{animation:none!important}}
 .hm-hero{position:relative;overflow:hidden;border-radius:20px;min-height:250px;color:#fff;background:linear-gradient(160deg,#0B3B86 0%,#0A2C66 55%,#071D45 100%);box-shadow:0 10px 30px rgba(7,29,69,.25);--px:0}
 .hm-sky{position:absolute;inset:0;background:radial-gradient(600px 220px at 85% -40px,rgba(147,197,253,.45),transparent 70%),radial-gradient(400px 200px at 10% 0,rgba(252,211,77,.18),transparent 70%)}
 .hm-scene{position:absolute;right:0;bottom:30px;width:64%;height:82%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%);mask-image:linear-gradient(90deg,transparent,#000 24%)}
 .hm-par1{transform:translateX(calc(var(--px)*-14px));transition:transform .4s ease-out}.hm-par2{transform:translateX(calc(var(--px)*-30px));transition:transform .4s ease-out}
 .hm-emp{animation:hm-emp 9s ease-in-out infinite}@keyframes hm-emp{0%,100%{transform:translateX(250px)}45%,55%{transform:translateX(560px)}}
 .hm-carga{animation:hm-lift 9s ease-in-out infinite}@keyframes hm-lift{0%,40%{transform:translateY(0)}50%,100%{transform:translateY(-34px)}}
-.hm-cam{animation:hm-cam 14s linear infinite}@keyframes hm-cam{from{transform:translateX(-240px)}to{transform:translateX(1000px)}}
+.hm-cam{animation:hm-cam 14s linear infinite}.hm-luz circle,.hm-bri path{animation:hm-pisca 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes hm-pisca{0%,100%{opacity:.25}50%{opacity:1}}@keyframes hm-cam{from{transform:translateX(-240px)}to{transform:translateX(1000px)}}
 .hm-faixa{animation:hm-fx 3s linear infinite}@keyframes hm-fx{to{transform:translateX(-60px)}}
 .hm-cx{animation:hm-cx 6s ease-in-out infinite}@keyframes hm-cx{0%,90%,100%{opacity:1}95%{opacity:.6}}
 .hm-tx{position:relative;z-index:2;padding:22px 22px 70px;max-width:560px}.hm-dt{font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#FCD34D}
