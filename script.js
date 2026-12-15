@@ -5025,7 +5025,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac"]],["Solicitação Operacional",["lib","vales","cvl","mis","chres","coz"]],["Controle de Estoque",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Estoque",["metas","desemp","feedback","ncaud","ncenc","ocio","cha","com","fechamento","registros"]],["Recebimento",["rcha"]],["Separação",["sep"]],["Prevenção de Perdas",["pp","cozv"]],["Sistema",["rot","bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v291</small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v292 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -5122,7 +5122,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v291</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v292</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -5322,7 +5322,14 @@ function novMostrar(force){if(!LOGIN)return;if(!force&&store.get("audcd_nov","")
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(feito)return;feito=true;if(Date.now()-t0<10000||document.hidden){location.reload();return;}
       const b=document.createElement("div");b.className="upd-bar";b.innerHTML='Nova versão do app instalada. <button type="button">Atualizar agora</button>';document.body.appendChild(b);b.querySelector("button").onclick=()=>location.reload();
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)location.reload();});setInterval(()=>{if(Date.now()-ultMexe>120000&&!digitando())location.reload();},15000);});
-    const chk=()=>navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+    const chk=()=>{navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});verSite();};
+    /* v292: confere a versão publicada direto no servidor; se o aparelho ficou preso numa versão velha, limpa a cópia e recarrega */
+    const APPV=("app v292").slice(5);
+    window.forcarAtualizacao=async function(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>/^sta-v/.test(k)).map(k=>caches.delete(k)));}catch(e){}location.replace(location.pathname+"?u="+Date.now());};
+    async function verSite(){try{const t=await (await fetch("sw.js?c="+Date.now(),{cache:"no-store"})).text(),m=t.match(/sta-v(\d+)/);if(!m||m[1]===APPV||+m[1]<+APPV)return;
+      const k="audcd_forca_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
+      setTimeout(()=>{if(!feito&&!digitando())window.forcarAtualizacao();},20000);}catch(e){}}
+    setTimeout(verSite,3000);
     setInterval(chk,5*60e3);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk();});}})();
 (function(){const s=document.createElement("style");s.textContent=`
 .hd-act{display:flex;gap:6px;margin-left:auto;margin-right:8px}.hd-b{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
