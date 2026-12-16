@@ -94,13 +94,13 @@ main{max-width:1240px;margin:0 auto;padding:28px 24px 60px}
 .seg button{border:0;background:transparent;border-radius:8px;padding:10px 8px;font-weight:700;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .seg button svg{width:18px;height:18px}
 .seg button[aria-checked="true"]{background:#fff;color:var(--brand-ink);box-shadow:0 1px 3px rgba(21,74,140,.18)}
-.cad-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.cad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:start}@media (max-width:1200px){.cad-grid{grid-template-columns:1fr 1fr}}
 .seg-sm{grid-template-columns:repeat(3,auto)}
 .seg-sm button{padding:7px 14px;font-size:14px}
 @media (max-width:900px){.cad-grid{grid-template-columns:1fr}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--sky);color:var(--brand-ink)}
-.tag.mot{background:#FFF1D6;color:#8A5A00}
+.tag.mot{background:#FFF1D6;color:#8A5A00}.tag.prd{background:#E0F2E9;color:#166534}
 .chosen{border:1.5px solid var(--line);background:var(--mist);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .chosen b{display:block;color:var(--brand-ink)}
 .chosen span{font-size:13px;color:var(--muted)}
@@ -372,7 +372,7 @@ html.embed #btnSair{display:none}#lgPortal .btn-block{display:flex;justify-conte
     <!-- Cadastros -->
     <section id="v-cad" class="hidden">
       <div class="page-h">
-        <div><h2>Cadastros</h2><p>Inclua funcionários e motoristas que ainda não estão nas planilhas.</p></div>
+        <div><h2>Cadastros</h2><p>Inclua funcionários, motoristas e produtos que ainda não estão nas planilhas.</p></div>
       </div>
       <div class="cad-grid">
         <form class="panel" id="cfForm" novalidate>
@@ -400,6 +400,17 @@ html.embed #btnSair{display:none}#lgPortal .btn-block{display:flex;justify-conte
             <button class="btn btn-ghost hidden" type="button" id="cmCancel">Cancelar edição</button>
           </div>
         </form>
+        <form class="panel" id="cpForm" novalidate>
+          <h3 id="cpTitle">Novo produto</h3>
+          <div class="field"><label class="f" for="cpCod">Código</label><input class="input" id="cpCod" inputmode="numeric" maxlength="12" placeholder="Ex.: 123456"></div>
+          <div class="field"><label class="f" for="cpNome">Descrição do produto</label><input class="input" id="cpNome" maxlength="120" placeholder="Ex.: CERV HEINEKEN 350ML LT"></div>
+          <div class="err" id="cpErr" role="alert"></div>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit" id="cpBtn">Cadastrar produto</button>
+            <button class="btn btn-ghost hidden" type="button" id="cpCancel">Cancelar edição</button>
+          </div>
+          <p class="hint" style="margin-top:14px">Use para itens que ainda não estão na base 286. O produto cadastrado aparece na busca de itens da liberação para todos.</p>
+        </form>
       </div>
       <div class="panel" style="margin-top:20px">
         <div class="page-h" style="margin-bottom:14px;align-items:center">
@@ -408,6 +419,7 @@ html.embed #btnSair{display:none}#lgPortal .btn-block{display:flex;justify-conte
             <button type="button" role="radio" data-cadf="" aria-checked="true">Todos</button>
             <button type="button" role="radio" data-cadf="Funcionário" aria-checked="false">Funcionários</button>
             <button type="button" role="radio" data-cadf="Motorista" aria-checked="false">Motoristas</button>
+            <button type="button" role="radio" data-cadf="Produto" aria-checked="false">Produtos</button>
           </div>
         </div>
         <div class="stats" id="cadStats"></div>
@@ -483,7 +495,7 @@ const store = {
   get(k, d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ alert("Não foi possível salvar no navegador. O armazenamento pode estar cheio ou bloqueado."); return false; } }
 };
-const K_USERS="stlib_users", K_LIBS="stlib_liberacoes", K_SEQ="stlib_seq", K_SESS="stlib_sessao", K_MOT="stlib_motoristas", K_CAD_F="stlib_cad_funcionarios", K_CAD_M="stlib_cad_motoristas";
+const K_USERS="stlib_users", K_LIBS="stlib_liberacoes", K_SEQ="stlib_seq", K_SESS="stlib_sessao", K_MOT="stlib_motoristas", K_CAD_F="stlib_cad_funcionarios", K_CAD_M="stlib_cad_motoristas", K_CAD_P="stlib_cad_produtos";
 
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add("hidden"),2600); }
 
@@ -517,8 +529,12 @@ function reloadPeople(){
 }
 reloadPeople();
 /* itens da base 286 do portal: sempre a versão mais nova que o portal tiver (a lista embutida só serve sem o portal) */
-let ITEMS = ITEMS_BASE, itemIdx = [];
-function libAtualizarItens(L){ if(Array.isArray(L)&&L.length) ITEMS=L; itemIdx=ITEMS.map(i=>norm(i[0]+" "+i[1])); }
+let ITEMS = ITEMS_BASE, ITEMS_SRC = ITEMS_BASE, itemIdx = [];
+/* base 286 + produtos cadastrados aqui (Cadastros), que ficam online para todos pelo painel compartilhado */
+function libAtualizarItens(L){ if(Array.isArray(L)&&L.length) ITEMS_SRC=L; const ja=new Set(ITEMS_SRC.map(i=>String(i[0])));
+  const cp=(store.get(K_CAD_P,[])||[]).filter(c=>c&&c.cod&&!ja.has(String(c.cod))).map(c=>[String(c.cod),String(c.n)]);
+  ITEMS=cp.length?ITEMS_SRC.concat(cp):ITEMS_SRC; itemIdx=ITEMS.map(i=>norm(i[0]+" "+i[1])); }
+window.addEventListener("storage",e=>{ if(e.key===K_CAD_P){ libAtualizarItens(null); try{renderCad();}catch(x){} } });
 try{ const P=window.parent!==window&&window.parent.STA_ITENS&&window.parent.STA_ITENS(); libAtualizarItens(P); }catch(e){ libAtualizarItens(null); }
 window.libAtualizarItens=libAtualizarItens;
 
@@ -941,6 +957,24 @@ document.querySelectorAll("[data-cadf]").forEach(b=>b.onclick=()=>{ cadFiltro=b.
   document.querySelectorAll("[data-cadf]").forEach(x=>x.setAttribute("aria-checked", x===b?"true":"false")); renderCad(); });
 $("cfMat").addEventListener("input",e=>e.target.value=onlyD(e.target.value));
 $("cmCod").addEventListener("input",e=>e.target.value=onlyD(e.target.value));
+$("cpCod").addEventListener("input",e=>e.target.value=onlyD(e.target.value));
+let editP=null;
+function resetP(){ editP=null; $("cpForm").reset(); $("cpErr").textContent=""; $("cpCod").disabled=false;
+  $("cpTitle").textContent="Novo produto"; $("cpBtn").textContent="Cadastrar produto"; $("cpCancel").classList.add("hidden"); }
+$("cpCancel").onclick=resetP;
+$("cpForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const cod=onlyD($("cpCod").value), n=up($("cpNome").value), err=$("cpErr");
+  if (!cod){ err.textContent="Informe o código do produto."; $("cpCod").focus(); return; }
+  if (n.length<3){ err.textContent="Informe a descrição do produto."; $("cpNome").focus(); return; }
+  const list=store.get(K_CAD_P,[]);
+  if (editP===null && ITEMS_SRC.some(i=>String(i[0])===cod)){ err.textContent=`O código ${cod} já existe na base 286.`; return; }
+  if (editP===null && list.some(c=>c.cod===cod)){ err.textContent=`O código ${cod} já foi cadastrado.`; return; }
+  const i=list.findIndex(c=>c.cod===cod);
+  if (i>=0) list[i]={...list[i], n}; else list.unshift({cod,n, por:me.n, data:new Date().toISOString()});
+  if (!store.set(K_CAD_P,list)) return;
+  libAtualizarItens(null); toast(editP!==null?"Produto atualizado":"Produto cadastrado"); resetP(); renderCad();
+});
 
 function resetF(){ editF=null; $("cfForm").reset(); $("cfErr").textContent=""; $("cfMat").disabled=false;
   $("cfTitle").textContent="Novo funcionário"; $("cfBtn").textContent="Cadastrar funcionário"; $("cfCancel").classList.add("hidden"); }
@@ -982,19 +1016,23 @@ function renderCad(){
   $("dlFuncoes").innerHTML=[...new Set(STAFF.map(s=>s[2]))].sort().map(f=>`<option value="${esc(f)}">`).join("");
   const cf=store.get(K_CAD_F,[]).map(c=>({tipo:"Funcionário", id:c.m, n:c.n, x:c.f, por:c.por, data:c.data}));
   const cm=store.get(K_CAD_M,[]).map(c=>({tipo:"Motorista", id:c.cod, n:c.n, x:"Frota "+c.frota, por:c.por, data:c.data}));
-  $("cadStats").innerHTML=`<div><b>${STAFF.length}</b>funcionários no total (${cf.length} cadastrados aqui)</div><div><b>${FROTA.length}</b>motoristas no total (${cm.length} cadastrados aqui)</div>`;
-  const rows=[...cf,...cm].filter(r=>!cadFiltro||r.tipo===cadFiltro).sort((a,b)=>b.data.localeCompare(a.data));
+  const cp=store.get(K_CAD_P,[]).map(c=>({tipo:"Produto", id:c.cod, n:c.n, x:"—", por:c.por, data:c.data}));
+  $("cadStats").innerHTML=`<div><b>${STAFF.length}</b>funcionários no total (${cf.length} cadastrados aqui)</div><div><b>${FROTA.length}</b>motoristas no total (${cm.length} cadastrados aqui)</div><div><b>${ITEMS.length}</b>produtos na busca (${cp.length} cadastrados aqui)</div>`;
+  const rows=[...cf,...cm,...cp].filter(r=>!cadFiltro||r.tipo===cadFiltro).sort((a,b)=>b.data.localeCompare(a.data));
   $("cadBody").innerHTML = rows.length ? rows.map(r=>`<tr>
-      <td><span class="tag ${r.tipo==="Motorista"?"mot":""}">${r.tipo}</span></td>
-      <td style="font-variant-numeric:tabular-nums">${esc(r.id)}</td><td>${esc(title(r.n))}</td><td>${esc(r.tipo==="Motorista"?r.x:title(r.x))}</td>
+      <td><span class="tag ${r.tipo==="Motorista"?"mot":r.tipo==="Produto"?"prd":""}">${r.tipo}</span></td>
+      <td style="font-variant-numeric:tabular-nums">${esc(r.id)}</td><td>${esc(r.tipo==="Produto"?r.n:title(r.n))}</td><td>${esc(r.tipo==="Funcionário"?title(r.x):r.x)}</td>
       <td>${esc(title(r.por||""))}</td><td style="white-space:nowrap">${fmtDT(r.data)}</td>
       <td style="white-space:nowrap"><button class="linkbtn" data-ed="${r.tipo}|${esc(r.id)}">Editar</button> <button class="linkbtn" style="color:var(--bad)" data-rm="${r.tipo}|${esc(r.id)}">Remover</button></td></tr>`).join("")
-    : `<tr><td colspan="7"><div class="empty"><b>Nenhum cadastro novo</b>Os funcionários e motoristas das planilhas já estão no sistema. Os que você incluir aparecem aqui.</div></td></tr>`;
+    : `<tr><td colspan="7"><div class="empty"><b>Nenhum cadastro novo</b>Os funcionários, motoristas e produtos das planilhas já estão no sistema. Os que você incluir aparecem aqui.</div></td></tr>`;
   $("cadBody").querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>{
     const [tp,id]=b.dataset.ed.split("|");
     if (tp==="Funcionário"){ const c=store.get(K_CAD_F,[]).find(x=>x.m===id); if(!c) return; editF=id;
       $("cfMat").value=c.m; $("cfMat").disabled=true; $("cfNome").value=c.n; $("cfFunc").value=c.f; $("cfErr").textContent="";
       $("cfTitle").textContent="Editar funcionário"; $("cfBtn").textContent="Salvar alterações"; $("cfCancel").classList.remove("hidden"); $("cfNome").focus(); }
+    else if (tp==="Produto"){ const c=store.get(K_CAD_P,[]).find(x=>x.cod===id); if(!c) return; editP=id;
+      $("cpCod").value=c.cod; $("cpCod").disabled=true; $("cpNome").value=c.n; $("cpErr").textContent="";
+      $("cpTitle").textContent="Editar produto"; $("cpBtn").textContent="Salvar alterações"; $("cpCancel").classList.remove("hidden"); $("cpNome").focus(); }
     else { const c=store.get(K_CAD_M,[]).find(x=>x.cod===id); if(!c) return; editM=id;
       $("cmCod").value=c.cod; $("cmCod").disabled=true; $("cmNome").value=c.n; $("cmFrota").value=c.frota; $("cmErr").textContent="";
       $("cmTitle").textContent="Editar motorista"; $("cmBtn").textContent="Salvar alterações"; $("cmCancel").classList.remove("hidden"); $("cmNome").focus(); }
@@ -1006,6 +1044,9 @@ function renderCad(){
       if (id===me.m){ alert("Você não pode remover o seu próprio cadastro."); return; }
       if (!confirm(`Remover o funcionário de matrícula ${id}? Ele não poderá mais entrar nem ser escolhido como recebedor. As liberações já emitidas continuam no histórico.`)) return;
       store.set(K_CAD_F, store.get(K_CAD_F,[]).filter(x=>x.m!==id)); if (editF===id) resetF();
+    } else if (tp==="Produto"){
+      if (!confirm(`Remover o produto de código ${id}? As liberações já emitidas continuam no histórico.`)) return;
+      store.set(K_CAD_P, store.get(K_CAD_P,[]).filter(x=>x.cod!==id)); if (editP===id) resetP(); libAtualizarItens(null);
     } else {
       if (!confirm(`Remover o motorista de código ${id}? As liberações já emitidas continuam no histórico.`)) return;
       store.set(K_CAD_M, store.get(K_CAD_M,[]).filter(x=>x.cod!==id)); if (editM===id) resetM();
