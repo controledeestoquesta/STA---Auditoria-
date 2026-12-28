@@ -253,6 +253,7 @@ html.embed #btnSair{display:none}#lgPortal .btn-block{display:flex;justify-conte
       <nav class="tabs" aria-label="Seções">
         <button data-view="nova" aria-current="page">Nova liberação</button>
         <button data-view="hist">Histórico</button>
+        <button data-view="exc">Excluídas</button>
         <button data-view="cad">Cadastros</button>
         <button data-view="assin">Minha assinatura</button>
       </nav>
@@ -369,6 +370,31 @@ html.embed #btnSair{display:none}#lgPortal .btn-block{display:flex;justify-conte
       </div>
     </section>
 
+    <!-- Excluídas -->
+    <section id="v-exc" class="hidden">
+      <div class="page-h">
+        <div><h2>Liberações excluídas</h2><p>Liberações retiradas do histórico, com quem excluiu e o motivo.</p></div>
+        <button class="btn btn-primary" id="btnExportExc" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>
+          Exportar para Excel
+        </button>
+      </div>
+      <div class="panel">
+        <div class="filters">
+          <div class="field"><label class="f" for="xQ">Buscar</label><input class="input" id="xQ" placeholder="Nº, nome, matrícula, item ou motivo"></div>
+          <div class="field"><label class="f" for="xDe">Excluída de</label><input class="input" type="date" id="xDe"></div>
+          <div class="field"><label class="f" for="xAte">Até</label><input class="input" type="date" id="xAte"></div>
+        </div>
+        <div class="stats" id="xStats"></div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Nº</th><th>Emitida em</th><th>Tipo</th><th>Recebedor</th><th class="num">Itens</th><th class="num">Qtd total</th><th>Excluída em</th><th>Excluída por</th><th>Motivo da exclusão</th><th></th></tr></thead>
+            <tbody id="xBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- Cadastros -->
     <section id="v-cad" class="hidden">
       <div class="page-h">
@@ -461,6 +487,7 @@ html.embed #btnSair{display:none}#lgPortal .btn-block{display:flex;justify-conte
       <div class="actions">
         <button class="btn btn-soft" id="mdXlsx" type="button">Exportar Excel</button>
         <button class="btn btn-danger hidden" id="mdCancel" type="button">Cancelar liberação</button>
+        <button class="btn btn-danger hidden" id="mdDel" type="button">Excluir</button>
         <button class="btn btn-primary" id="mdPrint" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>
           Imprimir
@@ -613,9 +640,10 @@ $("btnSair").onclick=logout;
 
 /* ---------- navegação ---------- */
 function show(v){
-  ["nova","hist","cad","assin"].forEach(x=>$("v-"+x).classList.toggle("hidden", x!==v));
+  ["nova","hist","exc","cad","assin"].forEach(x=>$("v-"+x).classList.toggle("hidden", x!==v));
   document.querySelectorAll("nav.tabs button").forEach(b=>{ if (b.dataset.view===v) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   if (v==="hist") renderHist();
+  if (v==="exc") renderExc();
   if (v==="assin") initSig();
   if (v==="cad") renderCad();
 }
@@ -786,7 +814,7 @@ function docHTML(l){
   const tq=l.itens.reduce((a,x)=>a+x.q,0);
   const R=recOf(l);
   return `<div class="doc">
-    ${l.status==="Cancelada"?'<div class="canc">CANCELADA</div>':""}
+    ${l.status==="Cancelada"?'<div class="canc">CANCELADA</div>':l.status==="Excluída"?'<div class="canc">EXCLUÍDA</div>':""}
     <div class="doc-head">
       <img src="${LOGO_BLUE}" alt="Santa Therezinha">
       <div class="t"><h1>Liberação de mercadorias | ${R.tipo}</h1><div class="n">${esc(l.num)}</div><div class="d">Emitida em ${fmtDT(l.data)}</div></div>
@@ -801,6 +829,7 @@ function docHTML(l){
     <tbody>${l.itens.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.c)}</td><td>${esc(x.d)}</td><td class="num">${fmtN(x.q)}</td><td>${esc(x.u)}</td></tr>`).join("")}</tbody></table>
     <div class="tots"><span>Itens: <b>${l.itens.length}</b></span><span>Quantidade total: <b>${fmtN(tq)}</b></span></div>
     <div class="obs"><small>Observações</small>${esc(l.obs||"")}</div>
+    ${l.status==="Excluída"&&l.exclusao?`<div class="canc-note">Excluída em ${fmtDT(l.exclusao.data)} por ${esc(l.exclusao.por)}. Motivo: ${esc(l.exclusao.motivo)}</div>`:""}
     ${l.status==="Cancelada"?`<div class="canc-note">Cancelada em ${fmtDT(l.cancelamento.data)} por ${esc(l.cancelamento.por)}. Motivo: ${esc(l.cancelamento.motivo)}</div>`:""}
     <div class="sigs">
       <div class="sig"><div class="img">${sig?`<img src="${sig}" alt="Assinatura">`:""}</div>
@@ -819,6 +848,7 @@ function openModal(id){
   $("mdTitle").textContent=l.num;
   $("mdBody").innerHTML=docHTML(l);
   $("mdCancel").classList.toggle("hidden", !(l.status==="Emitida" && l.emissor.m===me.m));
+  $("mdDel").classList.toggle("hidden", l.status==="Excluída");
   $("modal").classList.remove("hidden");
   $("mdPrint").focus();
 }
@@ -838,6 +868,48 @@ $("mdCancel").onclick=()=>{
   openModal(l.id); renderHist();
 };
 
+/* exclusão: sai do histórico e vai para a guia Excluídas, sempre com motivo */
+function excluirLib(id){
+  const libs=store.get(K_LIBS,[]); const l=libs.find(x=>x.id===id); if(!l||l.status==="Excluída") return;
+  const motivo=prompt(`Excluir a liberação ${l.num}?\n\nInforme o motivo da exclusão (obrigatório):`);
+  if (motivo===null) return;
+  if (motivo.trim().length<3){ alert("O motivo da exclusão é obrigatório. A liberação não foi excluída."); return; }
+  l.exclusao={data:new Date().toISOString(), por:me.n, m:me.m, motivo:motivo.trim(), statusAnterior:l.status};
+  l.status="Excluída"; l.alt=Date.now();
+  if (!store.set(K_LIBS,libs)) return;
+  toast(`Liberação ${l.num} excluída`);
+  if (mdId===id) closeModal();
+  renderHist(); if (!$("v-exc").classList.contains("hidden")) renderExc();
+}
+$("mdDel").onclick=()=>{ if (mdId) excluirLib(mdId); };
+function filteredExc(){
+  const q=norm($("xQ").value.trim()), de=$("xDe").value, ate=$("xAte").value;
+  const ymd=iso=>{ const d=new Date(iso); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+  return store.get(K_LIBS,[]).filter(l=>{
+    if (l.status!=="Excluída") return false;
+    const dx=ymd((l.exclusao&&l.exclusao.data)||l.data);
+    if (de && dx<de) return false; if (ate && dx>ate) return false;
+    if (q){ const hay=norm([l.num,l.emissor.n,l.emissor.m,l.recebedor.n,l.recebedor.m,l.recebedor.cod,l.motivo,l.exclusao&&l.exclusao.motivo,l.exclusao&&l.exclusao.por,...l.itens.map(x=>x.c+" "+x.d)].join(" "));
+      if (!q.split(/\s+/).every(t=>hay.includes(t))) return false; }
+    return true;
+  }).sort((a,b)=>String((b.exclusao||{}).data||"").localeCompare(String((a.exclusao||{}).data||"")));
+}
+function renderExc(){
+  const list=filteredExc(), tot=store.get(K_LIBS,[]).filter(l=>l.status==="Excluída").length;
+  const tq=list.reduce((a,l)=>a+l.itens.reduce((b,x)=>b+x.q,0),0);
+  $("xStats").innerHTML=`<div><b>${list.length}</b>excluídas exibidas</div><div><b>${tot}</b>excluídas no total</div><div><b>${fmtN(tq)}</b>unidades nessas liberações</div>`;
+  $("xBody").innerHTML = list.length ? list.map(l=>{ const R=recOf(l), x=l.exclusao||{}, q=l.itens.reduce((a,i)=>a+i.q,0);
+    return `<tr><td style="white-space:nowrap"><b>${esc(l.num)}</b></td><td style="white-space:nowrap">${fmtDT(l.data)}</td>
+      <td><span class="tag ${R.tipo==="Motorista"?"mot":""}">${R.tipo}</span></td><td>${esc(title(R.nome))}<br><small style="color:var(--muted)">${esc(R.doc)}</small></td>
+      <td class="num">${l.itens.length}</td><td class="num">${fmtN(q)}</td>
+      <td style="white-space:nowrap">${x.data?fmtDT(x.data):""}</td><td>${esc(title(x.por||""))}</td><td>${esc(x.motivo||"")}</td>
+      <td style="white-space:nowrap"><button class="linkbtn" data-ver="${l.id}">Abrir</button></td></tr>`; }).join("")
+    : `<tr><td colspan="10"><div class="empty"><b>${tot?"Nenhuma exclusão com esses filtros":"Nenhuma liberação excluída"}</b>${tot?"Ajuste a busca ou o período.":"As liberações excluídas no Histórico aparecem aqui com o motivo."}</div></td></tr>`;
+  $("xBody").querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>openModal(b.dataset.ver));
+}
+["xQ","xDe","xAte"].forEach(id=>$(id).addEventListener("input",renderExc));
+$("btnExportExc").onclick=()=>exportXlsx(filteredExc(), `liberacoes_excluidas_${new Date().toISOString().slice(0,10)}.xlsx`, true);
+
 function printLib(id){
   const l=store.get(K_LIBS,[]).find(x=>x.id===id); if(!l) return;
   $("print-root").innerHTML=docHTML(l);
@@ -849,6 +921,7 @@ function printLib(id){
 function filtered(){
   const q=norm($("hQ").value.trim()), tp=$("hTp").value, de=$("hDe").value, ate=$("hAte").value, st=$("hSt").value, mine=$("hMine").checked;
   return store.get(K_LIBS,[]).filter(l=>{
+    if (l.status==="Excluída") return false;
     const dl=l.data.slice(0,10); const dLoc=new Date(l.data); const ymd=`${dLoc.getFullYear()}-${String(dLoc.getMonth()+1).padStart(2,"0")}-${String(dLoc.getDate()).padStart(2,"0")}`;
     if (de && ymd<de) return false;
     if (ate && ymd>ate) return false;
@@ -864,7 +937,7 @@ function filtered(){
 }
 function renderHist(){
   const list=filtered();
-  const all=store.get(K_LIBS,[]);
+  const all=store.get(K_LIBS,[]).filter(l=>l.status!=="Excluída");
   const em=list.filter(l=>l.status==="Emitida");
   const tq=em.reduce((a,l)=>a+l.itens.reduce((b,x)=>b+x.q,0),0);
   $("hStats").innerHTML=`<div><b>${list.length}</b>liberações exibidas</div><div><b>${em.length}</b>emitidas</div><div><b>${list.length-em.length}</b>canceladas</div><div><b>${fmtN(tq)}</b>unidades liberadas</div>`;
@@ -875,16 +948,17 @@ function renderHist(){
       <td>${esc(title(l.emissor.n))}</td><td>${esc(title(R.nome))}${R.tipo==="Motorista"?`<br><small style="color:var(--muted)">${esc(R.doc)}</small>`:""}</td><td>${esc(l.motivo)}</td>
       <td class="num">${l.itens.length}</td><td class="num">${fmtN(q)}</td>
       <td><span class="badge ${l.status==="Emitida"?"ok":"bad"}">${l.status}</span></td>
-      <td style="white-space:nowrap"><button class="linkbtn" data-ver="${l.id}">Abrir</button> <button class="linkbtn" data-imp="${l.id}">Imprimir</button></td></tr>`;
+      <td style="white-space:nowrap"><button class="linkbtn" data-ver="${l.id}">Abrir</button> <button class="linkbtn" data-imp="${l.id}">Imprimir</button> <button class="linkbtn" data-del="${l.id}" style="color:var(--bad)">Excluir</button></td></tr>`;
   }).join("") : `<tr><td colspan="10"><div class="empty"><b>${all.length?"Nenhuma liberação com esses filtros":"Nenhuma liberação ainda"}</b>${all.length?"Ajuste a busca ou o período.":"As liberações emitidas neste navegador aparecem aqui."}</div></td></tr>`;
   $("hBody").querySelectorAll("[data-ver]").forEach(b=>b.onclick=()=>openModal(b.dataset.ver));
   $("hBody").querySelectorAll("[data-imp]").forEach(b=>b.onclick=()=>printLib(b.dataset.imp));
+  $("hBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>excluirLib(b.dataset.del));
 }
 ["hQ","hDe","hAte","hTp","hSt","hMine"].forEach(id=>$(id).addEventListener("input",renderHist));
 $("hMine").addEventListener("change",renderHist);
 
 /* ---------- exportação xlsx ---------- */
-function exportXlsx(list, fname){
+function exportXlsx(list, fname, exc){
   if (typeof XLSX==="undefined"){ alert("A exportação precisa de internet para carregar o componente do Excel. Conecte-se e recarregue a página."); return; }
   if (!list.length){ alert("Não há liberações para exportar com os filtros atuais."); return; }
   const d=iso=>new Date(iso);
@@ -896,17 +970,32 @@ function exportXlsx(list, fname){
     "Código motorista": r.cod||"", "Frota": r.frota||"",
     "Motivo": l.motivo, "Setor/destino": l.destino, "Qtd de itens": l.itens.length,
     "Quantidade total": l.itens.reduce((a,x)=>a+x.q,0), "Observações": l.obs,
-    "Cancelamento": l.cancelamento ? `${fmtDT(l.cancelamento.data)} por ${l.cancelamento.por}: ${l.cancelamento.motivo}` : ""
+    "Cancelamento": l.cancelamento ? `${fmtDT(l.cancelamento.data)} por ${l.cancelamento.por}: ${l.cancelamento.motivo}` : "",
+    ...(exc?{"Excluída em": l.exclusao?fmtDT(l.exclusao.data):"", "Excluída por": l.exclusao?l.exclusao.por:"", "Motivo da exclusão": l.exclusao?l.exclusao.motivo:""}:{})
   }; });
+  /* produto e quantidade por colaborador/motorista (só liberações válidas; na guia Excluídas, as excluídas) */
+  const pc=new Map();
+  list.filter(l=>exc?true:l.status==="Emitida").forEach(l=>{ const R=recOf(l), r=l.recebedor, id=String(r.m||r.cod||r.cpf||r.n);
+    l.itens.forEach(x=>{ const k=R.tipo+"|"+id+"|"+x.c+"|"+x.u; let o=pc.get(k);
+      if(!o){ o={"Tipo":R.tipo,"Matrícula/Código":r.m||r.cod||r.cpf||"","Colaborador/Motorista":r.n,"Função/Frota":r.f||(r.frota?"Frota "+r.frota:""),"Código produto":x.c,"Produto":x.d,"Unidade":x.u,"Quantidade":0,"Nº de liberações":0,_l:new Set()}; pc.set(k,o); }
+      o.Quantidade+=x.q; o._l.add(l.num); }); });
+  const porCol=[...pc.values()].map(o=>{ o["Nº de liberações"]=o._l.size; o["Liberações"]=[...o._l].join(", "); delete o._l; return o; })
+    .sort((a,b)=>String(a["Colaborador/Motorista"]).localeCompare(String(b["Colaborador/Motorista"]),"pt-BR")||b.Quantidade-a.Quantidade);
+  /* total por pessoa no fim de cada grupo */
+  const porColT=[]; let cur=null, sub=0;
+  const fecha=()=>{ if(cur){ porColT.push({"Tipo":"","Matrícula/Código":"","Colaborador/Motorista":"TOTAL "+cur,"Função/Frota":"","Código produto":"","Produto":"","Unidade":"","Quantidade":sub,"Nº de liberações":"","Liberações":""}); porColT.push({}); } };
+  porCol.forEach(o=>{ const nm=o["Colaborador/Motorista"]; if(nm!==cur){ fecha(); cur=nm; sub=0; } porColT.push(o); sub+=o.Quantidade; }); fecha();
   const itens=[]; list.forEach(l=>l.itens.forEach(x=>itens.push({
     "Nº": l.num, "Tipo": recOf(l).tipo, "Data": d(l.data).toLocaleDateString("pt-BR"), "Situação": l.status,
     "Código": x.c, "Descrição": x.d, "Quantidade": x.q, "Unidade": x.u,
-    "Recebedor": l.recebedor.n, "Matrícula/Código": l.recebedor.m||l.recebedor.cod||"", "Emissor": l.emissor.n, "Motivo": l.motivo
+    "Recebedor": l.recebedor.n, "Matrícula/Código": l.recebedor.m||l.recebedor.cod||"", "Função/Frota": l.recebedor.f||(l.recebedor.frota?"Frota "+l.recebedor.frota:""), "Emissor": l.emissor.n, "Motivo": l.motivo
   })));
   const wb=XLSX.utils.book_new();
   const s1=XLSX.utils.json_to_sheet(resumo), s2=XLSX.utils.json_to_sheet(itens);
+  const s3=porCol.length?XLSX.utils.json_to_sheet(porColT,{header:["Tipo","Matrícula/Código","Colaborador/Motorista","Função/Frota","Código produto","Produto","Unidade","Quantidade","Nº de liberações","Liberações"]}):null;
   const widths=rows=>Object.keys(rows[0]).map(k=>({wch:Math.min(48,Math.max(k.length,...rows.map(r=>String(r[k]??"").length))+2)}));
   s1["!cols"]=widths(resumo); s2["!cols"]=widths(itens);
+  if (s3){ s3["!cols"]=widths(porCol); s3["!autofilter"]={ref:"A1:J"+(porColT.length+1)}; XLSX.utils.book_append_sheet(wb,s3,"Por colaborador"); }
   XLSX.utils.book_append_sheet(wb,s1,"Liberações");
   XLSX.utils.book_append_sheet(wb,s2,"Itens");
   XLSX.writeFile(wb,fname);
