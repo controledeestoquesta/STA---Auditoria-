@@ -107,7 +107,16 @@ let toastT=null;
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3200);}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}};
 function setErr(fid,msg){const f=$(fid);if(!f)return;f.classList.toggle("bad",!!msg);let e=f.querySelector(":scope>.err");if(msg){if(!e){e=document.createElement("div");e.className="err";f.appendChild(e);}e.textContent=msg;}else if(e)e.remove();}
-function compress(file){
+/* v299: fotos da galeria em HEIC/HEIF (Samsung com "salvar como HEIF", iPhone) não abrem no Chrome: converte para JPEG antes */
+const ehHeic=f=>/hei[cf]/i.test((f&&f.type)||"")||/\.hei[cf]$/i.test((f&&f.name)||"");
+async function heicJpeg(f){if(!window.heic2any){try{await loadScript("lib/heic2any.min.js");}catch(e){await loadScript("https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js");}}const b=await window.heic2any({blob:f,toType:"image/jpeg",quality:.8});return Array.isArray(b)?b[0]:b;}
+async function compress(file){if(!file)throw new Error("sem arquivo");
+  if(ehHeic(file)){try{toast("Convertendo a foto (HEIC)…");return await compress0(await heicJpeg(file));}catch(e){}}
+  try{return await compress0(file);}
+  catch(e){/* tipo vazio ou errado: tenta como HEIC; sem sucesso, explica o motivo */
+    if(!ehHeic(file)){try{return await compress0(await heicJpeg(file));}catch(e2){}}
+    const er=new Error("foto");er.msg="Não foi possível ler esta foto"+(file.size>25e6?" (arquivo muito grande)":ehHeic(file)?" (formato HEIC)":"")+". Tente outra foto ou tire pela câmera do portal.";throw er;}}
+function compress0(file){
   const MAXL=65000,FIRST=1100;
   const encode=(src,w,h)=>{const cv=document.createElement("canvas");let max=Math.max(w,h),q=.62,out="";
     for(let k=0;k<6;k++){const sc=Math.min(1,Math.min(max,900)/Math.max(w,h));cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));const g=cv.getContext("2d");g.drawImage(src,0,0,cv.width,cv.height);out=cv.toDataURL("image/jpeg",q);if(out.length<MAXL)break;max=Math.round(Math.min(max,900)*.8);q=Math.max(.4,q-.06);}
@@ -1226,7 +1235,7 @@ const ENC_AERO={nome:"ANTONIO MAICON TEIXEIRA DE OLIVEIRA",mat:"10002407"};
 const AER_COLS=["ID_Auditoria","Data","DataHora","Matricula_Operador","Operador","Código","Descrição","Rua","O.S","Tipo de O.S","Quantidade","Vl_Ult_Entrada","Vlr. Total","Observacao","Matricula_Auditor","Nome_Auditor","Status_NC"];
 function searchOper(q){const L=searchColab(q);return L.sort((a,b)=>(/EMPILHADEIRA/.test(b.s)?1:0)-(/EMPILHADEIRA/.test(a.s)?1:0));}
 const AE={prod:null,fotos:[]};
-async function addFotoAE(e){const f=e.target.files[0];e.target.value="";if(!f||AE.fotos.length>=3)return;try{AE.fotos.push(await compress(f));setErr("a-foto-f","");paintAE();}catch(x){toast("Não foi possível ler a foto.");}}
+async function addFotoAE(e){const f=e.target.files[0];e.target.value="";if(!f)return;if(AE.fotos.length>=3){toast("Limite de 3 fotos.");return;};try{AE.fotos.push(await compress(f));setErr("a-foto-f","");paintAE();}catch(x){toast((x&&x.msg)||"Não foi possível ler a foto.");}}
 $("a-foto").addEventListener("change",addFotoAE);$("a-foto-g").addEventListener("change",addFotoAE);
 const aOp=picker($("a-op"),{ph:"Matrícula ou nome do operador",search:searchOper,describe:descColab,novo:true,onPick:k=>{if(k!=null)store.set("audcd_aero_op",C.mat[k]);paintAE();}});
 const aProd=picker($("a-prod"),{ph:"Código ou descrição do item",search:searchProd,describe:descProd,onPick:k=>{AE.prod=k;paintAE();if(k!=null)setTimeout(()=>QW.a&&QW.a.focus(),50);}});
@@ -1405,7 +1414,7 @@ function calcRT(){const qe=qv("t-qe"),qf=qv("t-qf"),vl=vlRT();const dif=(qe==nul
 document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{const i=$(b.dataset.q);i.value=Math.max(0,(parseInt(i.value,10)||0)+ +b.dataset.s);paintRT();}));
 ["t-qe","t-qf"].forEach(id=>$(id).addEventListener("input",paintRT));
 document.querySelectorAll(".tg[data-t]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.t;RT[k]=!RT[k];b.setAttribute("aria-pressed",RT[k]);paintRT();}));
-function fotoRT(campo,input){input.addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{RT[campo]=await compress(f);paintRT();setErr(campo==="fr"?"t-fr-f":"t-fe-f","");}catch(x){toast("Não foi possível ler a foto.");}});}
+function fotoRT(campo,input){input.addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{RT[campo]=await compress(f);paintRT();setErr(campo==="fr"?"t-fr-f":"t-fe-f","");}catch(x){toast((x&&x.msg)||"Não foi possível ler a foto.");}});}
 fotoRT("fr",$("t-fr-in"));fotoRT("fr",$("t-fr-g"));fotoRT("fe",$("t-fe-in"));fotoRT("fe",$("t-fe-g"));
 function fotoBox(campo){const s=RT[campo];const el=$(campo==="fr"?"t-fr":"t-fe");el.innerHTML=s?'<span class="ph-it"><img src="'+s+'" alt="Prévia"><button type="button" aria-label="Remover foto">×</button></span>':"";
   if(s)el.querySelector("button").onclick=()=>{RT[campo]="";paintRT();};
@@ -1518,7 +1527,7 @@ document.querySelectorAll(".mot button[data-m]").forEach(b=>b.addEventListener("
 const gSep=picker($("g-sep"),{ph:"Matrícula ou nome do separador",search:searchColab,describe:descColab,onPick:k=>{if(k!=null&&SC){SC.ultSep=C.mat[k];store.set("audcd_sessao_car",SC);setErr("g-cau-f","");}}});
 document.querySelectorAll(".cau button").forEach(b=>b.addEventListener("click",()=>{CG.cau=b.dataset.c;setErr("g-cau-f","");
   if(CG.cau==="Separador"&&gSep.value==null&&SC&&SC.ultSep&&cIdx.has(SC.ultSep))gSep.set(cIdx.get(SC.ultSep));paintCG();if(CG.cau==="Separador"&&gSep.value==null)setTimeout(()=>gSep.focus(),50);}));
-async function addFotoCG(e){const f=e.target.files[0];e.target.value="";if(!f||CG.fotos.length>=3)return;try{CG.fotos.push(await compress(f));setErr("g-foto-f","");paintCG();}catch(x){toast("Não foi possível ler a foto.");}}
+async function addFotoCG(e){const f=e.target.files[0];e.target.value="";if(!f)return;if(CG.fotos.length>=3){toast("Limite de 3 fotos.");return;};try{CG.fotos.push(await compress(f));setErr("g-foto-f","");paintCG();}catch(x){toast((x&&x.msg)||"Não foi possível ler a foto.");}}
 $("g-foto").addEventListener("change",addFotoCG);$("g-foto-g").addEventListener("change",addFotoCG);
 function carRecs(){return SC?allRecs().filter(r=>r._aba==="cargas"&&r.ID_Sessao===SC.id):[];}
 function porMotivo(recs){const m={Falta:{n:0,q:0,v:0},Avaria:{n:0,q:0,v:0},Abastecimento:{n:0,q:0,v:0},Sobras:{n:0,q:0,v:0},"Produto trocado":{n:0,q:0,v:0},"Produto próximo ao vencimento":{n:0,q:0,v:0}};recs.forEach(r=>{const x=m[r.Motivo];if(x){x.n++;x.q+=+r.Quantidade||0;x.v+=+r.Valor_Total||0;}});return m;}
@@ -2029,7 +2038,7 @@ function openSessDoc(S,recs,onClose){const ncs=recs.filter(r=>pbool(r.Possui_NC)
 const PP_COLS=["Data","Matricula_Seguranca","Nome_Seguranca","Codigo_Produto","Descricao","Quantidade","Valor","Rua","Predio","Nivel","Apartamento","Motivo","Matricula_Colaborador","Colaborador_Responsavel","Funcao_Colaborador","Matricula_Encarregado","Encarregado_Setor","Assinatura_Encarregado","Status_Vale","Vale_Confirmado_Por","Vale_Confirmado_Em","Observacao","Vl_Unitario","ID_Auditoria","DataHora"];
 const PP_MOT=["Mercadoria avariada","Consumo indevido por colaborador"];
 const PPS={prod:null,fotos:[],mot:null};
-async function addFotoPP(e){const f=e.target.files[0];e.target.value="";if(!f||PPS.fotos.length>=3)return;try{PPS.fotos.push(await compress(f));setErr("p-foto-f","");paintPP();}catch(x){toast("Não foi possível ler a foto.");}}
+async function addFotoPP(e){const f=e.target.files[0];e.target.value="";if(!f)return;if(PPS.fotos.length>=3){toast("Limite de 3 fotos.");return;};try{PPS.fotos.push(await compress(f));setErr("p-foto-f","");paintPP();}catch(x){toast((x&&x.msg)||"Não foi possível ler a foto.");}}
 $("p-foto").addEventListener("change",addFotoPP);$("p-foto-g").addEventListener("change",addFotoPP);
 const pCol=picker($("p-col"),{ph:"Matrícula ou nome do colaborador",search:searchColab,describe:descColab,novo:true,onPick:()=>paintPP()});
 const pProd=picker($("p-prod"),{ph:"Código ou descrição do item",search:searchProd,describe:descProd,onPick:k=>{PPS.prod=k;paintPP();if(k!=null)setTimeout(()=>$("p-qtd").focus(),50);}});
@@ -2180,7 +2189,7 @@ function fxPrev(){const rows=fxNoPeriodo(FECH.dados&&FECH.dados.pp).filter(ppVal
 const SAC_COLS=["Data","Carregamento","NF","Codigo_Produto","Descricao","Quantidade","Vl_Unitario","Valor","Motivo","Matricula_Conferente","Conferente","Funcao_Conferente","Observacao","Status_NC","Historico","Matricula_Registrou","Nome_Registrou","Origem","ID_Auditoria","DataHora"];
 const SCX={prod:null,fotos:[],mot:null,modo:"lancar"};
 const ENC_SAC={nome:"LUCAS HENRIQUE NUNES",mat:"10001917"};
-async function addFotoSC(e){const f=e.target.files[0];e.target.value="";if(!f||SCX.fotos.length>=3)return;try{SCX.fotos.push(await compress(f));setErr("s-foto-f","");paintSAC();}catch(x){toast("Não foi possível ler a foto.");}}
+async function addFotoSC(e){const f=e.target.files[0];e.target.value="";if(!f)return;if(SCX.fotos.length>=3){toast("Limite de 3 fotos.");return;};try{SCX.fotos.push(await compress(f));setErr("s-foto-f","");paintSAC();}catch(x){toast((x&&x.msg)||"Não foi possível ler a foto.");}}
 $("s-foto").addEventListener("change",addFotoSC);$("s-foto-g").addEventListener("change",addFotoSC);
 const sProd=picker($("s-prod"),{ph:"Código ou descrição do item",search:searchProd,describe:descProd,onPick:k=>{SCX.prod=k;paintSAC();if(k!=null)setTimeout(()=>$("s-qtd").focus(),50);}});
 const sConf=picker($("s-conf"),{ph:"Matrícula ou nome do conferente",search:q=>searchColab(q).sort((a,b)=>(/CONFER/.test(b.s)?1:0)-(/CONFER/.test(a.s)?1:0)),describe:descColab,novo:true,onPick:()=>paintSAC()});
@@ -3666,7 +3675,7 @@ async function proExcel(B,periodo){try{if(!window.XLSX)await loadScript(XLSX_URL
 const ADG_COLS=["Data","Cod_Cliente","Nome_Cliente","Municipio_CNPJ","Tipo","Codigo_Produto","Descricao_Produto","Quantidade","Vl_Unitario","Valor","Numero_Carga","Numero_Nota","Matricula_Conferente","Conferente","Funcao_Conferente","Observacao","Matricula_Registrou","Nome_Registrou","ID_Auditoria","DataHora"];
 const DG={prod:null,tipo:null,fotos:[]};
 let CLI_ADG={"108828": {"nome": "SUPER ADEGA SIA", "loja": "SIA", "filial": 1, "cnpj": "07.738.069/0001-66", "mun": "Filial 1 · CNPJ 07.738.069/0001-66"}, "162227": {"nome": "SUPER ADEGA PISTÃO", "loja": "PISTÃO", "filial": 5, "cnpj": "07.738.069/0002-47", "mun": "Filial 5 · CNPJ 07.738.069/0002-47"}, "169436": {"nome": "SUPER ADEGA QNL", "loja": "QNL", "filial": 7, "cnpj": "07.738.069/0003-28", "mun": "Filial 7 · CNPJ 07.738.069/0003-28"}, "344109": {"nome": "SUPER ADEGA JB", "loja": "JB", "filial": 9, "cnpj": "07.738.069/0004-09", "mun": "Filial 9 · CNPJ 07.738.069/0004-09"}, "377410": {"nome": "SUPER ADEGA GAMA", "loja": "GAMA", "filial": 10, "cnpj": "07.738.069/0005-90", "mun": "Filial 10 · CNPJ 07.738.069/0005-90"}, "398418": {"nome": "SUPER ADEGA VALPARAISO", "loja": "VALPARAISO", "filial": 11, "cnpj": "07.738.069/0007-51", "mun": "Filial 11 · CNPJ 07.738.069/0007-51"}, "423250": {"nome": "SUPER ADEGA GUARÁ", "loja": "GUARÁ", "filial": 14, "cnpj": "07.738.069/0010-57", "mun": "Filial 14 · CNPJ 07.738.069/0010-57"}, "434974": {"nome": "SUPER ADEGA SAMAMBAIA", "loja": "SAMAMBAIA", "filial": 15, "cnpj": "07.738.069/0011-38", "mun": "Filial 15 · CNPJ 07.738.069/0011-38"}};/* lojas Super Adega: código do cliente → loja, filial e CNPJ */
-async function addFotoDG(e){const f=e.target.files[0];e.target.value="";if(!f||DG.fotos.length>=3)return;try{DG.fotos.push(await compress(f));paintADG();}catch(x){toast("Não foi possível ler a foto.");}}
+async function addFotoDG(e){const f=e.target.files[0];e.target.value="";if(!f)return;if(DG.fotos.length>=3){toast("Limite de 3 fotos.");return;};try{DG.fotos.push(await compress(f));paintADG();}catch(x){toast((x&&x.msg)||"Não foi possível ler a foto.");}}
 $("d-foto").addEventListener("change",addFotoDG);$("d-foto-g").addEventListener("change",addFotoDG);
 const dProd=picker($("d-prod"),{ph:"Código ou descrição do produto",search:searchProd,describe:descProd,onPick:k=>{DG.prod=k;paintADG();if(k!=null)setTimeout(()=>$("d-qtd").focus(),50);}});
 const dConf=picker($("d-conf"),{ph:"Matrícula ou nome do conferente",search:q=>searchColab(q).sort((a,b)=>(/CONFER/.test(b.s)?1:0)-(/CONFER/.test(a.s)?1:0)),describe:descColab,novo:true,onPick:()=>paintADG()});
@@ -4772,7 +4781,7 @@ const vProd=picker($("v-prod"),{ph:"Código ou descrição do item",search:searc
 const vCol=picker($("v-col"),{ph:"Matrícula ou nome do repositor",search:searchColab,describe:descColab,novo:true,onPick:()=>setErr("v-col-f","")});
 document.querySelectorAll("#v-tipo button").forEach(b=>b.addEventListener("click",()=>{VA.tipo=b.dataset.t;setErr("v-tipo-f","");paintVLA();}));
 document.querySelectorAll("#v-oc button").forEach(b=>b.addEventListener("click",()=>{VA.oc=b.dataset.o;VA.sug=false;setErr("v-oc-f","");paintVLA();}));
-async function addFotoVA(e){const f=e.target.files[0];e.target.value="";if(!f||VA.fotos.length>=3)return;try{VA.fotos.push(await compress(f));paintVLA();}catch(x){toast("Não foi possível ler a foto.");}}
+async function addFotoVA(e){const f=e.target.files[0];e.target.value="";if(!f)return;if(VA.fotos.length>=3){toast("Limite de 3 fotos.");return;};try{VA.fotos.push(await compress(f));paintVLA();}catch(x){toast((x&&x.msg)||"Não foi possível ler a foto.");}}
 $("v-foto").addEventListener("change",addFotoVA);$("v-foto-g").addEventListener("change",addFotoVA);
 $("v-addlote").addEventListener("click",()=>{VA.lotes.push({v:"",q:""});lotesRender();const ins=$("v-lotes").querySelectorAll('input[type=date]');if(ins.length)ins[ins.length-1].focus();});
 const lotesOk=()=>VA.lotes.filter(l=>l.v);
@@ -5027,7 +5036,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac"]],["Solicitação Operacional",["lib","vales","cvl","mis","chres","coz"]],["Controle de Estoque",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Estoque",["metas","desemp","feedback","ncaud","ncenc","ocio","cha","com","fechamento","registros"]],["Recebimento",["rcha"]],["Separação",["sep"]],["Prevenção de Perdas",["pp","cozv","ncava"]],["Sistema",["rot","bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v298 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v299 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -5124,7 +5133,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v298</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v299</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -5326,7 +5335,7 @@ function novMostrar(force){if(!LOGIN)return;if(!force&&store.get("audcd_nov","")
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)location.reload();});setInterval(()=>{if(Date.now()-ultMexe>120000&&!digitando())location.reload();},15000);});
     const chk=()=>{navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});verSite();};
     /* v292: confere a versão publicada direto no servidor; se o aparelho ficou preso numa versão velha, limpa a cópia e recarrega */
-    const APPV=("app v298").slice(5);
+    const APPV=("app v299").slice(5);
     window.forcarAtualizacao=async function(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>/^sta-v/.test(k)).map(k=>caches.delete(k)));}catch(e){}location.replace(location.pathname+"?u="+Date.now());};
     async function verSite(){try{const t=await (await fetch("sw.js?c="+Date.now(),{cache:"no-store"})).text(),m=t.match(/sta-v(\d+)/);if(!m||m[1]===APPV||+m[1]<+APPV)return;
       const k="audcd_forca_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
@@ -7814,7 +7823,7 @@ function bxBind(box){const on=(s,f)=>box.querySelectorAll(s).forEach(f);
     $("bx-obs").oninput=()=>{I.obs=$("bx-obs").value;};
     on("[data-bxm]",b=>b.onclick=()=>{I.mot=b.dataset.bxm;setErr("bx-mot-f","");bxRender();});
     on("[data-bxc]",b=>b.onclick=()=>{I.cau=b.dataset.bxc;setErr("bx-cau-f","");on("[data-bxc]",x=>x.setAttribute("aria-checked",String(x===b)));});
-    on("[data-bxf]",i=>i.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||I.fotos.length>=3)return;try{I.fotos.push(await compress(f));bxRender();}catch(x){toast("Não foi possível ler a foto.");}});
+    on("[data-bxf]",i=>i.onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(I.fotos.length>=3){toast("Limite de 3 fotos.");return;};try{I.fotos.push(await compress(f));bxRender();}catch(x){toast((x&&x.msg)||"Não foi possível ler a foto.");}});
     on("[data-bxfx]",b=>b.onclick=()=>{I.fotos.splice(+b.dataset.bxfx,1);bxRender();});
     on("[data-bxx]",b=>b.onclick=()=>delRec(b.dataset.bxx).then(()=>bxRender()));
     $("bx-add").onclick=async()=>{const n=parseInt(q.value,10)||0,errs=[],chk=(c,f,m)=>{setErr(f,c?m:"");if(c)errs.push(f);};
