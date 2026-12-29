@@ -973,18 +973,14 @@ function exportXlsx(list, fname, exc){
     "Cancelamento": l.cancelamento ? `${fmtDT(l.cancelamento.data)} por ${l.cancelamento.por}: ${l.cancelamento.motivo}` : "",
     ...(exc?{"Excluída em": l.exclusao?fmtDT(l.exclusao.data):"", "Excluída por": l.exclusao?l.exclusao.por:"", "Motivo da exclusão": l.exclusao?l.exclusao.motivo:""}:{})
   }; });
-  /* produto e quantidade por colaborador/motorista (só liberações válidas; na guia Excluídas, as excluídas) */
-  const pc=new Map();
-  list.filter(l=>exc?true:l.status==="Emitida").forEach(l=>{ const R=recOf(l), r=l.recebedor, id=String(r.m||r.cod||r.cpf||r.n);
-    l.itens.forEach(x=>{ const k=R.tipo+"|"+id+"|"+x.c+"|"+x.u; let o=pc.get(k);
-      if(!o){ o={"Tipo":R.tipo,"Matrícula/Código":r.m||r.cod||r.cpf||"","Colaborador/Motorista":r.n,"Função/Frota":r.f||(r.frota?"Frota "+r.frota:""),"Código produto":x.c,"Produto":x.d,"Unidade":x.u,"Quantidade":0,"Nº de liberações":0,_l:new Set()}; pc.set(k,o); }
-      o.Quantidade+=x.q; o._l.add(l.num); }); });
-  const porCol=[...pc.values()].map(o=>{ o["Nº de liberações"]=o._l.size; o["Liberações"]=[...o._l].join(", "); delete o._l; return o; })
-    .sort((a,b)=>String(a["Colaborador/Motorista"]).localeCompare(String(b["Colaborador/Motorista"]),"pt-BR")||b.Quantidade-a.Quantidade);
-  /* total por pessoa no fim de cada grupo */
-  const porColT=[]; let cur=null, sub=0;
-  const fecha=()=>{ if(cur){ porColT.push({"Tipo":"","Matrícula/Código":"","Colaborador/Motorista":"TOTAL "+cur,"Função/Frota":"","Código produto":"","Produto":"","Unidade":"","Quantidade":sub,"Nº de liberações":"","Liberações":""}); porColT.push({}); } };
-  porCol.forEach(o=>{ const nm=o["Colaborador/Motorista"]; if(nm!==cur){ fecha(); cur=nm; sub=0; } porColT.push(o); sub+=o.Quantidade; }); fecha();
+  /* produto e quantidade por colaborador/motorista: uma linha por item, com data e quem emitiu (só liberações válidas; na guia Excluídas, as excluídas) */
+  const porCol=[];
+  list.filter(l=>exc?true:l.status==="Emitida").forEach(l=>{ const R=recOf(l), r=l.recebedor;
+    l.itens.forEach(x=>porCol.push({"Tipo":R.tipo,"Matrícula/Código":r.m||r.cod||r.cpf||"","Colaborador/Motorista":r.n,"Função/Frota":r.f||(r.frota?"Frota "+r.frota:""),
+      "Data da liberação":d(l.data).toLocaleDateString("pt-BR"),"Hora":d(l.data).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),"Nº liberação":l.num,
+      "Emitido por":l.emissor.n,"Matrícula emissor":l.emissor.m,"Código produto":x.c,"Produto":x.d,"Unidade":x.u,"Quantidade":x.q,_t:l.data})); });
+  porCol.sort((a,b)=>String(a["Colaborador/Motorista"]).localeCompare(String(b["Colaborador/Motorista"]),"pt-BR")||String(a._t).localeCompare(String(b._t)));
+  porCol.forEach(o=>delete o._t);
   const itens=[]; list.forEach(l=>l.itens.forEach(x=>itens.push({
     "Nº": l.num, "Tipo": recOf(l).tipo, "Data": d(l.data).toLocaleDateString("pt-BR"), "Situação": l.status,
     "Código": x.c, "Descrição": x.d, "Quantidade": x.q, "Unidade": x.u,
@@ -992,10 +988,10 @@ function exportXlsx(list, fname, exc){
   })));
   const wb=XLSX.utils.book_new();
   const s1=XLSX.utils.json_to_sheet(resumo), s2=XLSX.utils.json_to_sheet(itens);
-  const s3=porCol.length?XLSX.utils.json_to_sheet(porColT,{header:["Tipo","Matrícula/Código","Colaborador/Motorista","Função/Frota","Código produto","Produto","Unidade","Quantidade","Nº de liberações","Liberações"]}):null;
+  const s3=porCol.length?XLSX.utils.json_to_sheet(porCol):null;
   const widths=rows=>Object.keys(rows[0]).map(k=>({wch:Math.min(48,Math.max(k.length,...rows.map(r=>String(r[k]??"").length))+2)}));
   s1["!cols"]=widths(resumo); s2["!cols"]=widths(itens);
-  if (s3){ s3["!cols"]=widths(porCol); s3["!autofilter"]={ref:"A1:J"+(porColT.length+1)}; XLSX.utils.book_append_sheet(wb,s3,"Por colaborador"); }
+  if (s3){ s3["!cols"]=widths(porCol); s3["!autofilter"]={ref:"A1:M"+(porCol.length+1)}; XLSX.utils.book_append_sheet(wb,s3,"Por colaborador"); }
   XLSX.utils.book_append_sheet(wb,s1,"Liberações");
   XLSX.utils.book_append_sheet(wb,s2,"Itens");
   XLSX.writeFile(wb,fname);
