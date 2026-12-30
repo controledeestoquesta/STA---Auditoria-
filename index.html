@@ -218,7 +218,7 @@
     </div>
     <div class="block">
       <div class="field" id="s-mot-f"><span class="lbl">Motivo</span>
-        <div class="mot" id="s-mot" role="radiogroup" aria-label="Motivo"><button type="button" role="radio" aria-checked="false" data-m="Falta">Falta</button><button type="button" role="radio" aria-checked="false" data-m="Sobra">Sobra</button></div></div>
+        <div class="mot" id="s-mot" role="radiogroup" aria-label="Motivo"><button type="button" role="radio" aria-checked="false" data-m="Falta">Falta</button><button type="button" role="radio" aria-checked="false" data-m="Sobra">Sobra</button><button type="button" role="radio" aria-checked="false" data-m="Avaria">Avaria</button><button type="button" role="radio" aria-checked="false" data-m="Vencido">Vencido</button><button type="button" role="radio" aria-checked="false" data-m="Vencimento">Vencimento</button><button type="button" role="radio" aria-checked="false" data-m="Enviado sem NF-e">Enviado sem NF-e</button></div></div>
       <div class="field" id="s-conf-f"><label>Conferente responsável (matrícula ou nome)</label><div id="s-conf"></div></div>
       <div class="field" id="s-obs-f"><label for="s-obs">Observação / relato do cliente</label><textarea class="in" id="s-obs" placeholder="Opcional"></textarea></div>
       <div class="field" id="s-foto-f"><span class="lbl">Fotos da ocorrência <small>(opcional, até 3)</small></span>
@@ -238,6 +238,7 @@
   <section class="view" id="v-sep" hidden><div id="sep-nav"></div><div id="sepfc"></div><div id="sepsf" hidden></div><div id="seph" hidden></div><div id="sepp" hidden></div></section>
   <section class="view" id="v-ncenc" hidden><div id="ncenc"></div></section>
   <section class="view" id="v-ncava" hidden><div id="ncava"></div></section>
+<section class="view" id="v-ocsa" hidden><div id="ocsa"></div></section>
   <section class="view" id="v-coz" hidden><div id="coz"></div></section>
   <section class="view" id="v-cozv" hidden><div id="cozv"></div></section>
 
@@ -307,7 +308,7 @@
       <div class="adg-g">
         <div class="field" id="d-data-f"><label for="d-data">Data *</label><input class="in" id="d-data" type="date"></div>
         <div class="field" id="d-cli-f"><label for="d-cli">Cód. cliente * <small>(só números)</small></label><input class="in" id="d-cli" inputmode="numeric" placeholder="Ex.: 108828"><small class="note" id="d-cli-h" style="display:block;margin-top:4px"></small></div>
-        <div class="field" id="d-tipo-f"><span class="lbl">Tipo de ocorrência *</span><div class="mot" id="d-tipo" role="radiogroup" aria-label="Tipo"><button type="button" role="radio" aria-checked="false" data-m="Falta">Falta</button><button type="button" role="radio" aria-checked="false" data-m="Sobra">Sobra</button><button type="button" role="radio" aria-checked="false" data-m="Avaria" style="grid-column:1/-1">Avaria</button></div></div>
+        <div class="field" id="d-tipo-f"><span class="lbl">Tipo de ocorrência *</span><div class="mot" id="d-tipo" role="radiogroup" aria-label="Tipo"><button type="button" role="radio" aria-checked="false" data-m="Falta">Falta</button><button type="button" role="radio" aria-checked="false" data-m="Sobra">Sobra</button><button type="button" role="radio" aria-checked="false" data-m="Avaria">Avaria</button><button type="button" role="radio" aria-checked="false" data-m="Vencido">Vencido</button><button type="button" role="radio" aria-checked="false" data-m="Vencimento">Vencimento</button><button type="button" role="radio" aria-checked="false" data-m="Enviado sem NF-e">Enviado sem NF-e</button></div></div>
         <div class="field span2" id="d-nome-f"><label for="d-nome">Nome do cliente <small>(automático pelo código · ou busque pela loja)</small></label><input class="in" id="d-nome" placeholder="Nome do cliente ou loja" autocomplete="off"></div>
         <div class="field" id="d-mun-f"><label for="d-mun">Filial / CNPJ <small>(automático)</small></label><input class="in" id="d-mun" placeholder="Ex.: Filial 1 · CNPJ 07.738.069/0001-66"></div>
         <div class="field span2" id="d-prod-f"><label>Cód. produto / descrição <small>(descrição e valor automáticos)</small></label><div id="d-prod"></div></div>
@@ -422,7 +423,7 @@
           <div class="field span2" id="q-prod-f"><label>Código do item *</label><div id="q-prod"></div></div>
           <div class="field" id="q-qtd-f"><label for="q-qtd">Quantidade *</label><input class="in" id="q-qtd" type="number" inputmode="numeric" min="1" placeholder="0"></div>
         </div>
-        <div class="field" id="q-mtv-f"><span class="lbl">Motivo *</span><div class="mot" id="q-mtv" role="radiogroup" aria-label="Motivo"><button type="button" role="radio" aria-checked="false" data-m="Mercadoria Invertida">Mercadoria Invertida</button><button type="button" role="radio" aria-checked="false" data-m="Falta de Mercadoria">Falta de Mercadoria</button><button type="button" role="radio" aria-checked="false" data-m="Mercadoria Avariada" style="grid-column:1/-1">Mercadoria Avariada</button></div></div>
+        <div class="field" id="q-mtv-f"><span class="lbl">Motivo *</span><div class="mot" id="q-mtv" role="radiogroup" aria-label="Motivo"><button type="button" role="radio" aria-checked="false" data-m="Mercadoria Invertida">Mercadoria Invertida</button><button type="button" role="radio" aria-checked="false" data-m="Falta de Mercadoria">Falta de Mercadoria</button><button type="button" role="radio" aria-checked="false" data-m="Mercadoria Avariada">Mercadoria Avariada</button><button type="button" role="radio" aria-checked="false" data-m="Vencido">Vencido</button><button type="button" role="radio" aria-checked="false" data-m="Vencimento">Vencimento</button><button type="button" role="radio" aria-checked="false" data-m="Enviado sem NF-e">Enviado sem NF-e</button></div></div>
         <div class="field" id="q-inv-f" hidden><label>Item que veio no lugar (mercadoria invertida) *</label><div id="q-inv"></div><small class="note">Informe o código do item que foi entregue no lugar do item da ocorrência.</small></div>
         <button type="button" class="save" id="q-save">Registrar solicitação de contagem</button>
         </div>
@@ -645,7 +646,7 @@
   <button type="button" data-v="mis" hidden>Missões Logísticas</button>
   <button type="button" data-v="aero" hidden>Aéreo</button>
   <button type="button" data-v="pp" hidden>Prevenção</button>
-  <button type="button" data-v="sac" hidden>SAC</button>
+  <button type="button" data-v="sac" hidden>SAC</button><button type="button" data-v="ocsa" hidden>Ocorrências SAC / ADEGA</button>
   <button type="button" data-v="adega" hidden>ADEGA</button>
   <button type="button" data-v="procura" hidden>Procura</button>
   <button type="button" data-v="cha" hidden>Chamada</button>
