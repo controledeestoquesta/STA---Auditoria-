@@ -4520,7 +4520,8 @@ const OCO_ST={AG:"Aguardando solicitante",FIL:"Pendente · aguardando filmagens"
 const OCO_COR={[OCO_ST.AG]:"#B45309",[OCO_ST.FIL]:"#C2410C",[OCO_ST.BOX]:"#7C3AED",[OCO_ST.GES]:"#DC2626",[OCO_ST.VER]:"#2563EB",[OCO_ST.ENC]:"#15803D"};
 const OCO_L0={tipos:["Falta","Sobra","Mercadoria invertida","Avaria","Vencido","Vencimento","Enviado sem NF-e"],tratativas:["Tratou internamente","Emitimos nota","Defeito de fábrica","Reentrega ao cliente","Coleta / devolução da mercadoria","Desconto / abatimento ao cliente","Sem tratativa necessária"],
   decisoes:["Erro do conferente — aplicar NC","Erro de separação","Erro do motorista / transporte","Erro do cliente","Sem erro do CD — improcedente","Inconclusivo — imagens insuficientes"],veredictos:["Procedente — erro confirmado","Improcedente — sem erro do CD","Inconclusivo"]};
-const OCO={rows:null,hist:[],eu:{},L:OCO_L0,busy:false,msg:"",tab:"painel",f:{q:"",st:"acao",origem:"",tipo:"",de:"",ate:""},aberto:{},pend:null};
+const OCO={rows:null,hist:[],eu:{},L:OCO_L0,busy:false,msg:"",ro:false,tab:"painel",vista:"cards",ord:"idade",per:"",filtrosAb:false,f:{q:"",st:"acao",origem:"",tipo:"",de:"",ate:""},aberto:{},pend:null};
+try{OCO.vista=localStorage.getItem("audcd_oco_vista")||"cards";}catch(e){}
 function ocoVer(){const m=meuMat();return ehTotal()||ehAdm()||["aud_ocs","aud_sol","aud_sac","aud_adg","ce_gest"].some(temPerm)||OCO_VEREDICTO_M.includes(m)||gestMats().includes(m);}
 const ocoEquipe=()=>ehAdm()||temPerm("aud_ocs")||temPerm("aud_sac")||temPerm("aud_adg")||temPerm("aud_sol");
 const ocoDecide=()=>OCO_DECISAO_M.includes(meuMat());
@@ -4531,7 +4532,7 @@ const ocoPend=o=>/^Pendente/.test(o.Status||"");
 const ocoAberta=o=>o.Status!==OCO_ST.ENC;
 /* o que cabe a mim fazer nesta ocorrência (vazio = nada) */
 function ocoMinhaAcao(o){const s=o.Status;
-  if(s===OCO_ST.AG&&ocoPodeVer(o))return ocoSolic(o)?"Definir a situação (sua contagem)":"Definir a situação";
+  if(s===OCO_ST.AG&&ocoSolic(o))return "Definir a situação (sua contagem)";
   if((s===OCO_ST.FIL||s===OCO_ST.BOX)&&(ocoEquipe()||ocoSolic(o)))return s===OCO_ST.FIL?(o.Filmagens_Solicitadas_Em?"Aguardando as filmagens dos seguranças":"Solicitar as filmagens do BOX"):"Analisar o BOX e enviar para a gestão";
   if(s===OCO_ST.GES&&ocoDecide())return "Tomar a decisão";
   if(s===OCO_ST.VER&&ocoPodeVer(o))return "Dar o veredicto final";
@@ -4541,11 +4542,18 @@ const ocoDias=o=>{const m=ocoMin(o.Data_Resultado||o.Criado_Em,ocoAberta(o)?null
 function ocoAbrir(){if(!OCO.rows&&!OCO.busy)ocoCarregar();ocoPinta();}
 async function ocoCarregar(silencioso){if(OCO.busy||DEMO||!SHEET_URL)return;OCO.busy=true;if(!silencioso)ocoPinta();
   try{const j=await ppPost({acao:"oco_ler"});OCO.rows=(j.ocorrencias||[]).filter(o=>o.ID_Ocorrencia);OCO.hist=j.historico||[];OCO.eu=j.eu||{};if(j.listas)OCO.L=Object.assign({},OCO_L0,j.listas);OCO.msg="";
-    if(j.novas)toast(j.novas+" nova(s) ocorrência(s) aberta(s) a partir das contagens.");}
-  catch(e){OCO.msg=/Ação desconhecida|desconhecida/i.test(e.message)?"O Apps Script ainda não está na versão 121. Publique a nova versão (Implantar → Gerenciar implantações → lápis → Nova versão).":e.message;}
+    if(j.novas)toast(j.novas+" nova(s) ocorrência(s) aberta(s) a partir das contagens.");
+    OCO.ro=false;}
+  catch(e){if(/desconhecida/i.test(e.message)){await ocoModoLeitura();}else OCO.msg=e.message;}
   OCO.busy=false;ocoPinta();if(OCO.pend){const p=OCO.pend;OCO.pend=null;const o=(OCO.rows||[]).find(x=>x.ID_Solicitacao===p.id||x.ID_Ocorrencia===p.id);if(o)ocoModal("definir",o,p.res);}}
-function ocoFiltra(){const F=OCO.f,q=norm(F.q.trim());return (OCO.rows||[]).filter(o=>{const d=ceIso(o.Data_Solicitacao);
-  if(F.de&&d<F.de)return false;if(F.ate&&d>F.ate)return false;if(F.origem&&o.Origem!==F.origem)return false;if(F.tipo&&o.Tipo_Ocorrencia!==F.tipo)return false;
+/* sem o Apps Script v121 o painel monta as ocorrências direto das contagens respondidas, só para consulta */
+async function ocoModoLeitura(){try{const j=await ppPost({acao:"sol_ler"});const S=ceRows(j).filter(r=>r.ID_Auditoria&&r.Status==="Respondida"&&ceIso(r.DataHora_Resposta||r.DataHora)>="2026-12-01");
+    OCO.rows=S.map(r=>({ID_Ocorrencia:"OCO-"+String(r.ID_Auditoria).replace(/^SOL-?/,""),ID_Solicitacao:r.ID_Auditoria,Origem:r.Tipo_Contagem==="ADEGA"?"ADEGA":"SAC",Data_Solicitacao:r.DataHora,Filial:r.Filial,Carregamento:r.Carregamento,NF:r.NF,Motorista:r.Motorista,UF:r.UF,Codigo_Produto:r.Codigo_Produto,Descricao_Produto:r.Descricao_Produto,Quantidade:r.Quantidade,Motivo_Contagem:r.Motivo,Qtd_Contada:r.Qtd_Contada_Total||r.Qtd_Contada||"",Contado_Por:r.Contado_Por,Resultado_Contagem:r.Resultado,Data_Resultado:r.DataHora_Resposta,Matricula_Solicitante:r.Matricula_Solicitante,Nome_Solicitante:r.Nome_Solicitante,Tipo_Ocorrencia:/invert/i.test(r.Motivo)?"Mercadoria invertida":/avari/i.test(r.Motivo)?"Avaria":/sobra/i.test(r.Motivo)?"Sobra":/vencid/i.test(r.Motivo)?"Vencido":/venc/i.test(r.Motivo)?"Vencimento":/nf/i.test(r.Motivo)?"Enviado sem NF-e":"Falta",Situacao:"",Status:OCO_ST.AG,Criado_Em:r.DataHora_Resposta}));
+    OCO.hist=[];OCO.ro=true;OCO.msg="";}
+  catch(e){OCO.msg="Não consegui ler as contagens: "+e.message;}}
+function ocoPerIni(){const p=OCO.per,d=new Date();if(!p)return "";if(p==="hoje")return todayISO();if(p==="mes")return todayISO().slice(0,8)+"01";d.setDate(d.getDate()-(+p-1));return d.toISOString().slice(0,10);}
+function ocoFiltra(){const F=OCO.f,q=norm(F.q.trim()),pi=ocoPerIni();return (OCO.rows||[]).filter(o=>{const d=ceIso(o.Data_Solicitacao);
+  if(pi&&d<pi)return false;if(F.de&&d<F.de)return false;if(F.ate&&d>F.ate)return false;if(F.origem&&o.Origem!==F.origem)return false;if(F.tipo&&o.Tipo_Ocorrencia!==F.tipo)return false;
   if(q&&!q.split(/\s+/).every(t=>norm([o.ID_Ocorrencia,o.Filial,o.Carregamento,o.NF,o.Motorista,o.Codigo_Produto,o.Descricao_Produto,o.Nome_Solicitante,o.Box,o.Conferente,o.Descricao_Situacao,o.Tipo_Tratativa].join(" ")).includes(t)))return false;return true;});}
 function ocoPinta(){const box=$("ocsa");if(!box)return;const sec=$("v-ocsa");if(sec&&sec.hidden)return;
   const ae=document.activeElement,foco=ae&&box.contains(ae)&&ae.id?ae.id:null,ss=foco&&ae.selectionStart;
@@ -4553,68 +4561,115 @@ function ocoPinta(){const box=$("ocsa");if(!box)return;const sec=$("v-ocsa");if(
   const T=[["painel","Painel"],["acomp","Acompanhar"],["hist","Histórico"]];
   let h='<div class="oc-top"><div class="seg oc-seg" role="group" aria-label="Ocorrências SAC / ADEGA">'+T.map(([k,l])=>'<button type="button" data-oct="'+k+'" aria-pressed="'+(OCO.tab===k)+'">'+l+(k==="acomp"&&nAc?' <span class="bx-bdg">'+nAc+'</span>':'')+'</button>').join("")+'</div>'+
     '<div class="oc-tb"><button type="button" class="btn sm" data-ocu="1"'+(OCO.busy?" disabled":"")+'>'+(OCO.busy?"Carregando…":"Atualizar")+'</button><button type="button" class="btn sm" data-ocx="1"'+(R.length?"":" disabled")+'>Exportar Excel</button></div></div>'+
-    (OCO.msg?'<div class="block oc-err">'+esc(OCO.msg)+'</div>':'');
+    (OCO.msg?'<div class="block oc-err">'+esc(OCO.msg)+'</div>':'')+
+    (OCO.ro?'<div class="block oc-ro"><b>Modo consulta.</b> O Apps Script ainda não está na versão 121, então o painel mostra as contagens respondidas, mas ainda não registra o acompanhamento. No editor do Apps Script: <i>Implantar → Gerenciar implantações → lápis → Nova versão</i>.</div>':'');
   if(!OCO.rows){box.innerHTML=h+'<div class="block"><p class="note" style="margin:0">'+(OCO.busy?"Carregando as ocorrências das contagens…":"Toque em Atualizar para carregar.")+'</p></div>';ocoBind(box);return;}
   h+=ocoFiltrosHTML();
   h+=OCO.tab==="painel"?ocoPainelHTML():OCO.tab==="acomp"?ocoAcompHTML():ocoHistHTML();
   box.innerHTML=h;ocoBind(box);
   if(foco&&$(foco))try{$(foco).focus();if(ss!=null&&$(foco).setSelectionRange)$(foco).setSelectionRange(ss,ss);}catch(e){}}
 function ocoFiltrosHTML(){const F=OCO.f,op=(v,L)=>L.map(([k,x])=>'<option value="'+esc(k)+'"'+(k===v?" selected":"")+'>'+esc(x)+'</option>').join("");
-  return '<div class="block oc-fil"><label class="ce-fld oc-q"><span>Buscar</span><input id="oc-q" type="search" value="'+esc(F.q)+'" placeholder="Carregamento, NF, motorista, produto, BOX…"></label>'+
-    '<label class="ce-fld"><span>De</span><input type="date" id="oc-de" value="'+F.de+'"></label><label class="ce-fld"><span>Até</span><input type="date" id="oc-ate" value="'+F.ate+'"></label>'+
+  const P=[["","Tudo"],["hoje","Hoje"],["7","7 dias"],["30","30 dias"],["mes","Este mês"]],nAv=[F.de,F.ate,F.origem,F.tipo].filter(Boolean).length;
+  return '<div class="block oc-fil"><div class="oc-fl1"><label class="oc-qq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="oc-q" type="search" value="'+esc(F.q)+'" placeholder="Buscar carregamento, NF, motorista, produto, BOX…" aria-label="Buscar ocorrência"></label>'+
+    '<div class="oc-per" role="group" aria-label="Período">'+P.map(([k,l])=>'<button type="button" data-ocp="'+k+'" aria-pressed="'+(OCO.per===k)+'">'+l+'</button>').join("")+'</div>'+
+    '<button type="button" class="btn sm oc-fbt" data-ocfa="1" aria-expanded="'+OCO.filtrosAb+'">Filtros'+(nAv?' <span class="bx-bdg">'+nAv+'</span>':'')+'</button></div>'+
+    '<div class="oc-fl2"'+(OCO.filtrosAb||nAv?'':' hidden')+'><label class="ce-fld"><span>De</span><input type="date" id="oc-de" value="'+F.de+'"></label><label class="ce-fld"><span>Até</span><input type="date" id="oc-ate" value="'+F.ate+'"></label>'+
     '<label class="ce-fld"><span>Origem</span><select id="oc-or">'+op(F.origem,[["","SAC e ADEGA"],["SAC","SAC (cliente)"],["ADEGA","ADEGA"]])+'</select></label>'+
-    '<label class="ce-fld"><span>Tipo</span><select id="oc-tp">'+op(F.tipo,[["","Todos"]].concat(OCO.L.tipos.map(t=>[t,t])))+'</select></label></div>';}
+    '<label class="ce-fld"><span>Tipo</span><select id="oc-tp">'+op(F.tipo,[["","Todos"]].concat(OCO.L.tipos.map(t=>[t,t])))+'</select></label>'+(nAv?'<button type="button" class="btn sm" data-oclimpa="1">Limpar</button>':'')+'</div></div>';}
 function ocoBarras(items,cor){const tot=items.reduce((s,i)=>s+i.v,0);if(!tot)return '<p class="note oc-vz">Sem dados no período.</p>';const mx=Math.max(...items.map(i=>i.v),1);
   return '<div class="oc-bars">'+items.map(i=>'<div class="oc-br"'+(i.k?' data-ocf="'+esc(i.k)+'" role="button" tabindex="0"':'')+'><span class="l" title="'+esc(i.l)+'">'+esc(i.l)+'</span><span class="t"><i style="width:'+Math.max(2,Math.round(i.v/mx*100))+'%;background:'+(i.c||cor||"var(--brand)")+'"'+(i.v?'':' hidden')+'></i></span><b>'+i.v+'</b><small>'+Math.round(i.v/tot*100)+'%</small></div>').join("")+'</div>';}
 const ocoConta=(L,f)=>{const M={};L.forEach(o=>{const k=f(o);if(k)M[k]=(M[k]||0)+1;});return Object.entries(M).sort((a,b)=>b[1]-a[1]);};
+/* tendência diária: barras = abertas, linha = encerradas */
+function ocoTendencia(L){const pi=ocoPerIni()||OCO.f.de,dias=[];let ini=pi?new Date(pi+"T00:00:00"):null;const fim=OCO.f.ate?new Date(OCO.f.ate+"T00:00:00"):new Date();
+  if(!ini){ini=new Date(fim);ini.setDate(ini.getDate()-29);}let n=Math.round((fim-ini)/864e5)+1;if(n>62){ini=new Date(fim);ini.setDate(ini.getDate()-61);n=62;}if(n<7){ini=new Date(fim);ini.setDate(ini.getDate()-6);n=7;}
+  for(let k=0;k<n;k++){const d=new Date(ini);d.setDate(d.getDate()+k);dias.push(d.toISOString().slice(0,10));}
+  const A={},E={};L.forEach(o=>{const a=ceIso(o.Data_Solicitacao);A[a]=(A[a]||0)+1;if(!ocoAberta(o)){const e=ceIso(o.Veredicto_Em);if(e)E[e]=(E[e]||0)+1;}});
+  const va=dias.map(d=>A[d]||0),ve=dias.map(d=>E[d]||0),mx=Math.max(1,...va,...ve),W=640,H=170,pl=26,pb=22,pt=10,bw=(W-pl)/n;
+  if(!va.some(Boolean)&&!ve.some(Boolean))return '<p class="note oc-vz">Sem ocorrências no período.</p>';
+  const y=v=>pt+(H-pt-pb)*(1-v/mx),tk=[0,Math.ceil(mx/2),mx].filter((v,i,a)=>a.indexOf(v)===i);
+  const bars=va.map((v,k)=>v?'<rect x="'+(pl+k*bw+bw*.18).toFixed(1)+'" y="'+y(v).toFixed(1)+'" width="'+(bw*.64).toFixed(1)+'" height="'+(H-pb-y(v)).toFixed(1)+'" rx="3" fill="var(--brand)" opacity=".85"><title>'+dias[k].split("-").reverse().join("/")+': '+v+' aberta(s)</title></rect>':'').join("");
+  const ln=ve.map((v,k)=>(k?"L":"M")+(pl+k*bw+bw/2).toFixed(1)+" "+y(v).toFixed(1)).join(" ");
+  const dots=ve.map((v,k)=>v?'<circle cx="'+(pl+k*bw+bw/2).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="3.2" fill="#16A34A"><title>'+dias[k].split("-").reverse().join("/")+': '+v+' encerrada(s)</title></circle>':'').join("");
+  const passo=Math.ceil(n/8),lab=dias.map((d,k)=>k%passo===0||(k===n-1&&(n-1)%passo>=passo/2)?'<text x="'+(pl+k*bw+bw/2).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+d.slice(8)+'/'+d.slice(5,7)+'</text>':'').join("");
+  return '<div class="oc-leg"><span><i style="background:var(--brand)"></i>Abertas no dia</span><span><i class="ln"></i>Encerradas no dia</span></div><svg class="oc-trend" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Ocorrências abertas e encerradas por dia">'+
+    tk.map(v=>'<line x1="'+pl+'" x2="'+W+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'" class="gl"/><text x="'+(pl-6)+'" y="'+(y(v)+3.5).toFixed(1)+'" text-anchor="end">'+v+'</text>').join("")+bars+'<path d="'+ln+'" fill="none" stroke="#16A34A" stroke-width="2.2" stroke-linejoin="round"/>'+dots+lab+'</svg>';}
+function ocoMini(o){const ac=ocoMinhaAcao(o),d=ocoDias(o);return '<button type="button" class="oc-mini" data-ocv="'+esc(o.ID_Ocorrencia)+'" style="--oc:'+(OCO_COR[o.Status]||"#64748B")+'"><i></i><span><b>'+esc(ac||o.Status)+'</b><small>'+esc(o.Codigo_Produto)+' · '+esc(String(o.Descricao_Produto||"").slice(0,34))+' · Carreg. '+esc(o.Carregamento||"")+'</small></span><em class="'+((d||0)>3?"ro-no":"")+'">'+(d==null?"":d<1?Math.round(d*24)+"h":Math.floor(d)+"d")+'</em></button>';}
 function ocoPainelHTML(){const L=ocoFiltra(),ab=L.filter(ocoAberta),enc=L.filter(o=>!ocoAberta(o)),pend=L.filter(ocoPend),ag=L.filter(o=>o.Status===OCO_ST.AG),ver=L.filter(o=>o.Status===OCO_ST.VER);
   const tm=enc.map(ocoDias).filter(x=>x!=null),tmed=tm.length?tm.reduce((a,b)=>a+b,0)/tm.length:null,fmtD=d=>d==null?"—":d<1?Math.round(d*24)+"h":d.toFixed(1).replace(".",",")+" d";
-  const atr=pend.filter(o=>(ocoDias(o)||0)>3).length,meu=L.filter(o=>ocoMinhaAcao(o)).length;
-  const sts=[OCO_ST.AG,OCO_ST.FIL,OCO_ST.BOX,OCO_ST.GES,OCO_ST.VER,OCO_ST.ENC].map(s=>({l:s,v:L.filter(o=>o.Status===s).length,c:OCO_COR[s],k:"st:"+s}));
-  const idade=[["Até 1 dia",0,1],["2 a 3 dias",1,3],["4 a 7 dias",3,7],["Mais de 7 dias",7,1e9]].map(([l,a,b],i)=>({l,v:ab.filter(o=>{const d=ocoDias(o)||0;return d>a&&d<=b||(a===0&&d<=b);}).length,c:["#16A34A","#CA8A04","#EA580C","#DC2626"][i]}));
-  const mot=ocoConta(L,o=>o.Motorista?curto(o.Motorista):"").filter(x=>x[1]>=2).slice(0,8);
-  return '<div class="ce-kpis oc-kpis">'+ceKpi("Ocorrências",L.length,"SAC "+L.filter(o=>o.Origem==="SAC").length+" · ADEGA "+L.filter(o=>o.Origem==="ADEGA").length,"brand",1)+ceKpi("Aguardando solicitante",ag.length,"definir pendente ou finalizada","off")+
-      ceKpi("Pendentes (BOX)",pend.length,atr?atr+" com mais de 3 dias":"filmagens e análise","bad")+ceKpi("Aguardando veredicto",ver.length,"solicitante ou gestores","med")+ceKpi("Encerradas",enc.length,L.length?Math.round(enc.length/L.length*100)+"% do total":"","ok")+ceKpi("Tempo médio até encerrar",fmtD(tmed),"desde o resultado da contagem","vac")+'</div>'+
-    (meu?'<button type="button" class="block oc-meu" data-ocf="st:acao"><b>'+meu+'</b> ocorrência(s) aguardando uma ação sua · abrir →</button>':'')+
+  const sla=tm.length?Math.round(tm.filter(x=>x<=3).length/tm.length*100):null,atr=ab.filter(o=>(ocoDias(o)||0)>3).length,M=L.filter(o=>ocoMinhaAcao(o));
+  const proc=enc.filter(o=>/^Proced/.test(o.Veredicto||"")).length;
+  const fun=[[OCO_ST.AG,"Aguardando solicitante"],[OCO_ST.FIL,"Filmagens"],[OCO_ST.BOX,"Análise do BOX"],[OCO_ST.GES,"Decisão da gestão"],[OCO_ST.VER,"Veredicto final"],[OCO_ST.ENC,"Encerradas"]];
+  const idade=[["Até 1 dia",0,1],["2 a 3 dias",1,3],["4 a 7 dias",3,7],["Mais de 7 dias",7,1e9]].map(([l,a,b],i)=>({l,v:ab.filter(o=>{const d=ocoDias(o)||0;return a===0?d<=b:d>a&&d<=b;}).length,c:["#16A34A","#CA8A04","#EA580C","#DC2626"][i]}));
+  const top=(f,n,cor,min)=>{const x=ocoConta(L,f).filter(e=>e[1]>=(min||1)).slice(0,n||6);return x.length?ocoBarras(x.map(([l,v])=>({l,v})),cor):'<p class="note oc-vz">Sem dados no período.</p>';};
+  const sac=L.filter(o=>o.Origem==="SAC").length,adg=L.length-sac;
+  return '<div class="oc-fun" role="list">'+fun.map(([st,l],i)=>{const n=L.filter(o=>o.Status===st).length;return '<button type="button" role="listitem" class="oc-fs" data-ocf="st:'+esc(st)+'" style="--oc:'+OCO_COR[st]+'"><b>'+n+'</b><span>'+l+'</span>'+(i<fun.length-1?'<i aria-hidden="true"></i>':'')+'</button>';}).join("")+'</div>'+
+    '<div class="ce-kpis oc-kpis">'+ceKpi("Ocorrências",L.length,'SAC '+sac+' · ADEGA '+adg,"brand",1)+ceKpi("Em aberto",ab.length,atr?atr+" com mais de 3 dias":"todas dentro de 3 dias",atr?"bad":"ok")+
+      ceKpi("Encerradas",enc.length,L.length?Math.round(enc.length/L.length*100)+"% do total":"","ok")+ceKpi("Dentro do prazo",sla==null?"—":sla+"%","encerradas em até 3 dias","med")+ceKpi("Tempo médio",fmtD(tmed),"do resultado ao veredicto","vac")+ceKpi("Procedentes",enc.length?Math.round(proc/enc.length*100)+"%":"—",proc+" com erro confirmado","off")+'</div>'+
+    '<div class="oc-g2">'+
+      '<div class="block oc-pv"><div class="oc-hh"><h3 class="oc-h">Precisa de você <small>'+M.length+'</small></h3>'+(M.length>5?'<button type="button" class="linkbtn" data-ocf="st:acao">Ver todas →</button>':'')+'</div>'+
+        (M.length?'<div class="oc-minis">'+M.sort((a,b)=>(ocoDias(b)||0)-(ocoDias(a)||0)).slice(0,5).map(ocoMini).join("")+'</div>':'<div class="oc-ok"><b>Tudo em dia ✓</b><span>Nenhuma ocorrência esperando uma ação sua.</span></div>')+'</div>'+
+      '<div class="block oc-tr"><h3 class="oc-h">Abertas × encerradas por dia</h3>'+ocoTendencia(L)+'</div>'+
+    '</div>'+
     '<div class="oc-grid">'+
-      '<div class="block"><h3 class="oc-h">Situação das ocorrências</h3>'+ocoBarras(sts)+'</div>'+
       '<div class="block"><h3 class="oc-h">Tipo de ocorrência</h3>'+ocoBarras(ocoConta(L,o=>o.Tipo_Ocorrencia).map(([l,v])=>({l,v,k:"tp:"+l})),"#2563EB")+'</div>'+
-      '<div class="block"><h3 class="oc-h">Tipo de tratativa <small>(encerradas)</small></h3>'+ocoBarras(ocoConta(enc,o=>o.Tipo_Tratativa).map(([l,v])=>({l,v})),"#0D9488")+'</div>'+
-      '<div class="block"><h3 class="oc-h">Decisões da gestão <small>(pendentes do BOX)</small></h3>'+ocoBarras(ocoConta(L,o=>o.Decisao).map(([l,v])=>({l,v})),"#7C3AED")+'</div>'+
-      '<div class="block"><h3 class="oc-h">Veredicto final</h3>'+ocoBarras(ocoConta(enc,o=>o.Veredicto).map(([l,v])=>({l,v,c:/^Proced/.test(l)?"#DC2626":/^Improced/.test(l)?"#16A34A":"#64748B"})))+'</div>'+
       '<div class="block"><h3 class="oc-h">Em aberto por tempo</h3>'+ocoBarras(idade)+'</div>'+
-      '<div class="block"><h3 class="oc-h">Resultado da contagem</h3>'+ocoBarras(ocoConta(L,o=>o.Resultado_Contagem||"—").map(([l,v])=>({l,v,c:/não/i.test(l)?"#DC2626":"#16A34A"})))+'</div>'+
-      '<div class="block"><h3 class="oc-h">Motoristas reincidentes <small>(2 ou mais)</small></h3>'+(mot.length?ocoBarras(mot.map(([l,v])=>({l,v})),"#EA580C"):'<p class="note oc-vz">Nenhum motorista com 2 ou mais ocorrências no período.</p>')+'</div>'+
+      '<div class="block"><h3 class="oc-h">Origem</h3><div class="oc-split" role="img" aria-label="SAC '+sac+', ADEGA '+adg+'">'+(L.length?'<i style="flex:'+sac+';background:#2563EB"></i><i style="flex:'+adg+';background:#9333EA"></i>':'<i style="flex:1;background:var(--surface-2)"></i>')+'</div><div class="oc-leg"><span><i style="background:#2563EB"></i>SAC (cliente) <b>'+sac+'</b></span><span><i style="background:#9333EA"></i>ADEGA <b>'+adg+'</b></span></div>'+
+        '<h3 class="oc-h" style="margin-top:14px">Resultado da contagem</h3>'+ocoBarras(ocoConta(L,o=>o.Resultado_Contagem||"—").map(([l,v])=>({l,v,c:/não/i.test(l)?"#DC2626":"#16A34A"})))+'</div>'+
+      '<div class="block"><h3 class="oc-h">Tipo de tratativa <small>(encerradas)</small></h3>'+ocoBarras(ocoConta(enc,o=>o.Tipo_Tratativa).map(([l,v])=>({l,v})),"#0D9488")+'</div>'+
+      '<div class="block"><h3 class="oc-h">Decisões da gestão</h3>'+ocoBarras(ocoConta(L,o=>o.Decisao).map(([l,v])=>({l,v})),"#7C3AED")+'</div>'+
+      '<div class="block"><h3 class="oc-h">Veredicto final</h3>'+ocoBarras(ocoConta(enc,o=>o.Veredicto).map(([l,v])=>({l,v,c:/^Proced/.test(l)?"#DC2626":/^Improced/.test(l)?"#16A34A":"#64748B"})))+'</div>'+
+      '<div class="block"><h3 class="oc-h">Filiais com mais ocorrências</h3>'+top(o=>o.Filial,6,"#0EA5E9")+'</div>'+
+      '<div class="block"><h3 class="oc-h">Produtos mais recorrentes</h3>'+top(o=>o.Codigo_Produto?o.Codigo_Produto+" – "+String(o.Descricao_Produto||"").slice(0,28):"",6,"#F59E0B")+'</div>'+
+      '<div class="block"><h3 class="oc-h">Motoristas reincidentes <small>(2 ou mais)</small></h3>'+top(o=>o.Motorista?curto(o.Motorista):"",8,"#EA580C",2)+'</div>'+
+      '<div class="block"><h3 class="oc-h">BOX com mais ocorrências</h3>'+top(o=>o.Box?"BOX "+o.Box:"",6,"#64748B")+'</div>'+
+      '<div class="block"><h3 class="oc-h">Quem mais solicitou</h3>'+top(o=>o.Nome_Solicitante?curto(o.Nome_Solicitante):"",6,"#1D4ED8")+'</div>'+
     '</div>';}
 function ocoPassos(o){const p=o.Situacao==="Finalizada"?[["Contagem",1],["Situação",1],["Veredicto",o.Status===OCO_ST.ENC]]:
     [["Contagem",1],["Situação",!!o.Situacao],["Filmagens",!!o.Filmagens_Recebidas_Em],["Análise BOX",!!o.Enviada_Gestao_Em||!!o.Decisao],["Decisão",!!o.Decisao],["Veredicto",o.Status===OCO_ST.ENC]];
   const at=p.findIndex(x=>!x[1]);return '<ol class="oc-steps">'+p.map((x,i)=>'<li class="'+(x[1]?"ok":i===at?"at":"")+'"><i>'+(x[1]?"✓":i+1)+'</i><span>'+x[0]+'</span></li>').join("")+'</ol>';}
-function ocoCard(o){const ac=ocoMinhaAcao(o),c=OCO_COR[o.Status]||"#64748B",d=ocoDias(o),ab=ocoAberta(o),H=OCO.hist.filter(h=>h.ID_Ocorrencia===o.ID_Ocorrencia).slice(-30).reverse(),nao=/não/i.test(o.Resultado_Contagem||"");
-  const bt=[];const id=esc(o.ID_Ocorrencia);
+function ocoBotoes(o){const bt=[],id=esc(o.ID_Ocorrencia),ab=ocoAberta(o);if(OCO.ro)return bt;
   if(o.Status===OCO_ST.AG&&ocoPodeVer(o))bt.push('<button type="button" class="save sm" data-oca="definir" data-id="'+id+'">Definir situação</button>');
   if(o.Status===OCO_ST.FIL&&(ocoEquipe()||ocoSolic(o))){if(!o.Filmagens_Solicitadas_Em)bt.push('<button type="button" class="btn sm" data-oca="filmagens_solicitadas" data-id="'+id+'">Filmagens solicitadas</button>');bt.push('<button type="button" class="save sm" data-oca="filmagens_recebidas" data-id="'+id+'">Filmagens recebidas</button>');}
   if(o.Status===OCO_ST.BOX&&(ocoEquipe()||ocoSolic(o)))bt.push('<button type="button" class="save sm" data-oca="enviar_gestao" data-id="'+id+'">Enviar para decisão da gestão</button>');
   if(ocoPend(o)&&ocoDecide())bt.push('<button type="button" class="save sm oc-dec" data-oca="decidir" data-id="'+id+'">Tomar decisão</button>');
   if(o.Status===OCO_ST.VER&&ocoPodeVer(o))bt.push('<button type="button" class="save sm" data-oca="veredicto" data-id="'+id+'">Veredicto final</button>');
   if(!ab&&(ocoVeredGest()||ehAdm()))bt.push('<button type="button" class="btn sm" data-oca="reabrir" data-id="'+id+'">Reabrir</button>');
-  bt.push('<button type="button" class="btn sm" data-oca="comentario" data-id="'+id+'">Descrever situação</button>');
-  return '<details class="block oc-card'+(ac?" oc-eu":"")+'" style="--oc:'+c+'"'+(OCO.aberto[o.ID_Ocorrencia]?" open":"")+' data-ocd="'+id+'"><summary>'+
+  bt.push('<button type="button" class="btn sm" data-oca="comentario" data-id="'+id+'">Descrever situação</button>');return bt;}
+function ocoCard(o,naoDet){const ac=ocoMinhaAcao(o),c=OCO_COR[o.Status]||"#64748B",d=ocoDias(o),ab=ocoAberta(o),H=OCO.hist.filter(h=>h.ID_Ocorrencia===o.ID_Ocorrencia).slice(-30).reverse(),nao=/não/i.test(o.Resultado_Contagem||"");
+  const bt=ocoBotoes(o),id=esc(o.ID_Ocorrencia),qp=+String(o.Quantidade||"").replace(",","."),qc=+String(o.Qtd_Contada||"").replace(",","."),dif=o.Qtd_Contada!==""&&o.Qtd_Contada!=null&&isFinite(qp)&&isFinite(qc)?qc-qp:null;
+  const prim=ac&&bt.length&&!/comentario/.test(bt[0])?bt[0].replace('class="save sm','class="save sm oc-prim'):'';
+  return '<details class="block oc-card'+(ac?" oc-eu":"")+'" style="--oc:'+c+'"'+(OCO.aberto[o.ID_Ocorrencia]||naoDet?" open":"")+' data-ocd="'+id+'"><summary>'+
     '<div class="oc-ch"><span class="oc-st" style="background:'+c+'">'+esc(o.Status)+'</span><span class="tag">'+esc(o.Origem)+'</span><span class="tag nc">'+esc(o.Tipo_Ocorrencia||"")+'</span><span class="oc-dt">'+esc(String(o.Data_Solicitacao||"").slice(0,16))+(ab&&d!=null?' · <b class="'+(d>3?"ro-no":"ro-ok")+'">há '+(d<1?Math.round(d*24)+"h":Math.floor(d)+"d")+'</b>':'')+'</span></div>'+
-    '<div class="oc-pr"><b>'+esc(o.Codigo_Produto)+' – '+esc(o.Descricao_Produto||"")+'</b> · '+esc(o.Quantidade)+' un'+(o.Qtd_Contada?' · contado <b>'+esc(o.Qtd_Contada)+'</b>':'')+'</div>'+
+    '<div class="oc-pr"><b>'+esc(o.Codigo_Produto)+' – '+esc(o.Descricao_Produto||"")+'</b></div><div class="oc-qt"><span>Pedido <b>'+esc(o.Quantidade||"—")+'</b></span><span>Contado <b>'+esc(o.Qtd_Contada||"—")+'</b></span>'+(dif!=null?'<span class="'+(dif?"oc-dif":"oc-dok")+'">'+(dif>0?"Sobra +"+dif:dif<0?"Falta "+dif:"Sem diferença")+'</span>':'')+'</div>'+
     '<div class="oc-meta">'+esc(o.Filial||"")+' · Carreg. '+esc(o.Carregamento||"")+' · NF '+esc(o.NF||"")+' · '+esc(curto(o.Motorista||""))+' · pedida por <b>'+esc(curto(o.Nome_Solicitante||""))+'</b></div>'+
     '<div class="oc-res" style="color:'+(nao?"#DC2626":"#16A34A")+'">'+esc((o.Resultado_Contagem||"").toUpperCase())+(o.Situacao?' <span>· '+esc(o.Situacao)+'</span>':'')+'</div>'+
-    (ac?'<div class="oc-ac">➜ '+esc(ac)+'</div>':'')+'</summary>'+
+    (ac?'<div class="oc-ac"><span>➜ '+esc(ac)+'</span>'+prim+'</div>':'')+'</summary>'+
     ocoPassos(o)+
     '<dl class="oc-dl">'+[["Motivo da contagem",o.Motivo_Contagem],["Contado por",o.Contado_Por],["BOX",o.Box],["Conferente",o.Conferente],["Filmagens solicitadas",o.Filmagens_Solicitadas_Em&&(o.Filmagens_Solicitadas_Em.slice(0,16)+" · "+curto(o.Filmagens_Solicitadas_Por||""))],["Filmagens recebidas",o.Filmagens_Recebidas_Em&&(o.Filmagens_Recebidas_Em.slice(0,16)+" · "+curto(o.Filmagens_Recebidas_Por||""))],
       ["Decisão da gestão",o.Decisao&&(o.Decisao+(o.Decisao_Detalhe?" — "+o.Decisao_Detalhe:"")+" · "+curto(String(o.Decidido_Por||"").replace(/\s*\(.*$/,""))+" em "+String(o.Decidido_Em||"").slice(0,16))],["Veredicto final",o.Veredicto&&(o.Veredicto+" · "+curto(String(o.Veredicto_Por||"").replace(/\s*\(.*$/,""))+" em "+String(o.Veredicto_Em||"").slice(0,16))],["Tipo de tratativa",o.Tipo_Tratativa&&(o.Tipo_Tratativa+(o.Tratativa_Detalhe?" — "+o.Tratativa_Detalhe:""))],["Última descrição",o.Descricao_Situacao]].filter(x=>x[1]).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl>'+
-    '<div class="oc-bt">'+bt.join("")+'</div>'+
+    '<div class="oc-bt">'+(bt.length?bt.join(""):OCO.ro?'<p class="note" style="margin:0">Ações liberadas depois de publicar o Apps Script v121.</p>':'')+'</div>'+
     (H.length?'<div class="oc-tl"><b>Linha do tempo</b>'+H.map(x=>'<div><span>'+esc(String(x.DataHora).slice(0,16))+'</span><p><b>'+esc(x.Acao)+'</b> · '+esc(curto(x.Nome||""))+(x.Descricao?'<br><small>'+esc(x.Descricao)+'</small>':'')+'</p></div>').join("")+'</div>':'')+'</details>';}
 function ocoAcompHTML(){const F=OCO.f,L=ocoFiltra(),grp=[["acao","Minhas ações",o=>!!ocoMinhaAcao(o)],["aberto","Em aberto",ocoAberta],["ag","Aguardando solicitante",o=>o.Status===OCO_ST.AG],["pend","Pendentes do BOX",ocoPend],["ver","Aguardando veredicto",o=>o.Status===OCO_ST.VER],["enc","Encerradas",o=>!ocoAberta(o)],["todas","Todas",()=>true]];
   if(!grp.some(g=>g[0]===F.st)&&!/^st:/.test(F.st))F.st="aberto";
   const g=grp.find(x=>x[0]===F.st),fs=/^st:/.test(F.st)?(o=>o.Status===F.st.slice(3)):g[2];
-  const V=L.filter(fs).sort((a,b)=>(!!ocoMinhaAcao(b)-!!ocoMinhaAcao(a))||((rotDt(a.Data_Solicitacao)||0)-(rotDt(b.Data_Solicitacao)||0))*(ocoAberta(a)?1:-1));
-  return '<div class="oc-chips" role="group" aria-label="Filtrar situação">'+grp.map(([k,l,f])=>'<button type="button" data-ocs="'+k+'" aria-pressed="'+(F.st===k)+'">'+l+' <small>'+L.filter(f).length+'</small></button>').join("")+(/^st:/.test(F.st)?'<button type="button" data-ocs="aberto" aria-pressed="true">'+esc(F.st.slice(3))+' ✕</button>':'')+'</div>'+
-    (V.slice(0,120).map(ocoCard).join("")||'<div class="block"><p class="note" style="margin:0">'+(F.st==="acao"?"Nenhuma ocorrência aguardando uma ação sua. 👏":"Nenhuma ocorrência com esses filtros.")+'</p></div>')+(V.length>120?'<p class="note">Mostrando 120 de '+V.length+'. Use os filtros.</p>':'');}
+  const ORD={idade:(a,b)=>(!!ocoMinhaAcao(b)-!!ocoMinhaAcao(a))||((rotDt(a.Data_Solicitacao)||0)-(rotDt(b.Data_Solicitacao)||0))*(ocoAberta(a)?1:-1),recente:(a,b)=>(rotDt(b.Data_Solicitacao)||0)-(rotDt(a.Data_Solicitacao)||0),
+    status:(a,b)=>Object.values(OCO_ST).indexOf(a.Status)-Object.values(OCO_ST).indexOf(b.Status),filial:(a,b)=>String(a.Filial).localeCompare(String(b.Filial),"pt-BR")};
+  const V=L.filter(fs).sort(ORD[OCO.ord]||ORD.idade);
+  const tb='<div class="oc-tbar"><div class="oc-chips" role="group" aria-label="Filtrar situação">'+grp.map(([k,l,f])=>'<button type="button" data-ocs="'+k+'" aria-pressed="'+(F.st===k)+'">'+l+' <small>'+L.filter(f).length+'</small></button>').join("")+(/^st:/.test(F.st)?'<button type="button" data-ocs="aberto" aria-pressed="true">'+esc(F.st.slice(3))+' ✕</button>':'')+'</div>'+
+    '<div class="oc-vw"><label class="oc-ord"><span class="sr-only">Ordenar</span><select id="oc-ord" aria-label="Ordenar">'+[["idade","Prioridade"],["recente","Mais recentes"],["status","Etapa"],["filial","Filial"]].map(([k,l])=>'<option value="'+k+'"'+(OCO.ord===k?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'+
+    '<div class="seg oc-vseg" role="group" aria-label="Visualização"><button type="button" data-ocvw="cards" aria-pressed="'+(OCO.vista==="cards")+'" title="Cartões">▦ Cartões</button><button type="button" data-ocvw="tabela" aria-pressed="'+(OCO.vista==="tabela")+'" title="Tabela">☰ Tabela</button></div></div></div>';
+  const vazio='<div class="block oc-empty"><b>'+(F.st==="acao"?"Tudo em dia ✓":"Nada por aqui")+'</b><span>'+(F.st==="acao"?"Nenhuma ocorrência esperando uma ação sua.":"Nenhuma ocorrência com esses filtros.")+'</span></div>';
+  if(!V.length)return tb+vazio;
+  if(OCO.vista==="tabela")return tb+'<div class="block oc-tw"><table class="oc-tab"><thead><tr><th>Data</th><th>Origem</th><th>Tipo</th><th>Produto</th><th class="n">Pedido</th><th class="n">Contado</th><th>Filial · Carreg.</th><th>Motorista</th><th>Solicitante</th><th>Etapa</th><th class="n">Idade</th></tr></thead><tbody>'+
+    V.slice(0,400).map(o=>{const d=ocoDias(o),ac=ocoMinhaAcao(o);return '<tr data-ocv="'+esc(o.ID_Ocorrencia)+'" tabindex="0"'+(ac?' class="eu"':'')+'><td>'+esc(String(o.Data_Solicitacao||"").slice(0,10))+'</td><td>'+esc(o.Origem)+'</td><td>'+esc(o.Tipo_Ocorrencia||"")+'</td><td title="'+esc(o.Descricao_Produto||"")+'"><b>'+esc(o.Codigo_Produto)+'</b> '+esc(String(o.Descricao_Produto||"").slice(0,30))+'</td><td class="n">'+esc(o.Quantidade||"")+'</td><td class="n">'+esc(o.Qtd_Contada||"")+'</td><td>'+esc(o.Filial||"")+' · '+esc(o.Carregamento||"")+'</td><td>'+esc(curto(o.Motorista||""))+'</td><td>'+esc(curto(o.Nome_Solicitante||""))+'</td><td><span class="oc-st" style="background:'+(OCO_COR[o.Status]||"#64748B")+'">'+esc(o.Status)+'</span>'+(ac?'<small class="oc-tac">➜ '+esc(ac)+'</small>':'')+'</td><td class="n'+(ocoAberta(o)&&(d||0)>3?' ro-no':'')+'">'+(d==null?"":d<1?Math.round(d*24)+"h":Math.floor(d)+"d")+'</td></tr>';}).join("")+'</tbody></table></div>'+(V.length>400?'<p class="note">Mostrando 400 de '+V.length+'. Use os filtros.</p>':'');
+  return tb+'<div class="oc-cards">'+V.slice(0,120).map(o=>ocoCard(o)).join("")+'</div>'+(V.length>120?'<p class="note">Mostrando 120 de '+V.length+'. Use os filtros ou a tabela.</p>':'');}
+/* detalhe de uma ocorrência por cima da tela (vindo da tabela ou do "Precisa de você") */
+function ocoDetalhe(id){const o=(OCO.rows||[]).find(x=>x.ID_Ocorrencia===id);if(!o)return;const old=$("oc-det");if(old)old.remove();
+  const d=document.createElement("div");d.className="oc-mod";d.id="oc-det";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Ocorrência "+o.ID_Ocorrencia);
+  d.innerHTML='<div class="oc-min oc-dmin"><div class="oc-mh"><h3>'+esc(o.ID_Ocorrencia)+' · '+esc(o.Origem)+'</h3><button type="button" class="oc-x" aria-label="Fechar">✕</button></div><div class="oc-mb">'+ocoCard(o,true)+'</div></div>';
+  document.body.appendChild(d);const fx=()=>d.remove();d.querySelector(".oc-x").onclick=fx;d.onclick=e=>{if(e.target===d)fx();};d.onkeydown=e=>{if(e.key==="Escape")fx();};
+  d.querySelector("summary").onclick=e=>e.preventDefault();
+  d.querySelectorAll("[data-oca]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();fx();ocoModal(b.dataset.oca,o);});setTimeout(()=>d.querySelector(".oc-x").focus(),30);}
 function ocoHistHTML(){const ids=new Set(ocoFiltra().map(o=>o.ID_Ocorrencia)),H=OCO.hist.filter(h=>ids.has(h.ID_Ocorrencia)).slice().reverse().slice(0,300),P={};(OCO.rows||[]).forEach(o=>P[o.ID_Ocorrencia]=o);
   return '<div class="block oc-hist"><h3 class="oc-h">Histórico de atualizações <small>'+H.length+'</small></h3>'+(H.length?'<div class="oc-tl oc-tl2">'+H.map(x=>{const o=P[x.ID_Ocorrencia]||{};return '<div><span>'+esc(String(x.DataHora).slice(0,16))+'</span><p><b>'+esc(x.Acao)+'</b> · '+esc(curto(x.Nome||""))+'<br><small>'+esc(o.Origem||"")+' · '+esc(o.Codigo_Produto||"")+' '+esc(String(o.Descricao_Produto||"").slice(0,40))+' · Carreg. '+esc(o.Carregamento||"")+(x.Status_Novo&&x.Status_Novo!==x.Status_Anterior?' · <b style="color:'+(OCO_COR[x.Status_Novo]||"inherit")+'">'+esc(x.Status_Novo)+'</b>':'')+'</small>'+(x.Descricao?'<br><small>'+esc(x.Descricao)+'</small>':'')+'</p></div>';}).join("")+'</div>':'<p class="note" style="margin:0">Sem atualizações no período.</p>')+'</div>';}
 function ocoBind(box){const on=(s,f)=>box.querySelectorAll(s).forEach(f);
@@ -4623,7 +4678,13 @@ function ocoBind(box){const on=(s,f)=>box.querySelectorAll(s).forEach(f);
   on("[data-ocs]",b=>b.onclick=()=>{OCO.f.st=b.dataset.ocs;ocoPinta();});
   on("[data-ocf]",b=>{const f=()=>{const [t,v]=b.dataset.ocf.split(/:(.*)/s);if(t==="tp"){OCO.f.tipo=v;OCO.f.st="todas";}else OCO.f.st=v==="acao"?"acao":"st:"+v;OCO.tab="acomp";ocoPinta();};b.onclick=f;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}};});
   on("[data-ocd]",d=>d.addEventListener("toggle",()=>{OCO.aberto[d.dataset.ocd]=d.open;}));
-  on("[data-oca]",b=>b.onclick=e=>{e.preventDefault();const o=(OCO.rows||[]).find(x=>x.ID_Ocorrencia===b.dataset.id);if(o)ocoModal(b.dataset.oca,o);});
+  on("[data-oca]",b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const o=(OCO.rows||[]).find(x=>x.ID_Ocorrencia===b.dataset.id);if(o)ocoModal(b.dataset.oca,o);});
+  on("[data-ocv]",b=>{b.onclick=()=>ocoDetalhe(b.dataset.ocv);b.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ocoDetalhe(b.dataset.ocv);}};});
+  on("[data-ocp]",b=>b.onclick=()=>{OCO.per=b.dataset.ocp;ocoPinta();});
+  on("[data-ocfa]",b=>b.onclick=()=>{OCO.filtrosAb=!OCO.filtrosAb;ocoPinta();});
+  on("[data-oclimpa]",b=>b.onclick=()=>{Object.assign(OCO.f,{de:"",ate:"",origem:"",tipo:""});OCO.filtrosAb=false;ocoPinta();});
+  on("[data-ocvw]",b=>b.onclick=()=>{OCO.vista=b.dataset.ocvw;try{localStorage.setItem("audcd_oco_vista",OCO.vista);}catch(e){}ocoPinta();});
+  {const so=$("oc-ord");if(so)so.onchange=()=>{OCO.ord=so.value;ocoPinta();};}
   const fl=(id,k,ev)=>{const e=$(id);if(e)e[ev||"onchange"]=()=>{OCO.f[k]=e.value;ocoPinta();};};
   fl("oc-de","de");fl("oc-ate","ate");fl("oc-or","origem");fl("oc-tp","tipo");
   const q=$("oc-q");if(q){let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{OCO.f.q=q.value;ocoPinta();},250);};}}
@@ -4667,7 +4728,7 @@ function ocoAposResposta(id,res){if(!ocoVer())return;
 /* avisos: a cada 3 minutos confere se há ocorrência esperando uma ação minha */
 let OCO_ALT=0;
 async function ocoAlertas(){if(!ocoVer()||Date.now()-OCO_ALT<180000)return false;OCO_ALT=Date.now();let j;try{j=await ppPost({acao:"oco_ler",resumo:true});}catch(e){return false;}
-  const R=(j.ocorrencias||[]).filter(o=>o.ID_Ocorrencia);
+  const R=(j.ocorrencias||[]).filter(o=>o.ID_Ocorrencia);OCO_RES=R;OCO_RES_T=Date.now();try{if($("hm-pend")&&!$("v-inicio").hidden)hmPend();}catch(e){}
   const M=R.filter(o=>ocoMinhaAcao(o)),nov=M.filter(o=>!AL.vis.has("o"+o.ID_Ocorrencia+"|"+o.Status));ocoBadge(M.length);if(!nov.length)return false;
   alMarca(nov.map(o=>"o"+o.ID_Ocorrencia+"|"+o.Status));
   const g={};nov.forEach(o=>{const a=ocoMinhaAcao(o);g[a]=(g[a]||0)+1;});
@@ -4704,6 +4765,29 @@ async function ocoExcel(){try{if(!window.XLSX)await loadScript(XLSX_URL_LOCAL())
  ".oc-f select,.oc-f input,.oc-f textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;background:var(--surface);color:var(--ink)}.oc-2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}"+
  ".oc-rad{display:grid;gap:6px}.oc-rad label{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}.oc-rad label:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}.oc-rad input{grid-row:span 2;margin-top:3px}.oc-rad small{color:var(--muted);font-size:.76rem}"+
  ".oc-chk{display:flex;gap:8px;align-items:center;font-size:.85rem;margin:0 0 10px;cursor:pointer}.oc-fech{border:1.5px dashed #0D9488;border-radius:12px;padding:10px 10px 0;margin-bottom:10px}.oc-merr{color:#DC2626;font-weight:700;font-size:.85rem;margin:4px 0 0;min-height:1em}"+
+ ".oc-ro{border:1.5px solid #F59E0B!important;background:#FFFBEB!important;color:#92400E;font-size:.88rem}html[data-theme=dark] .oc-ro{background:#2A2009!important;color:#FCD34D}"+
+ ".oc-fl1{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}.oc-qq{flex:1 1 260px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:0 12px;height:42px;background:var(--surface)}.oc-qq svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;flex:none}.oc-qq input{border:0;outline:0;background:none;font:inherit;flex:1;min-width:0;color:var(--ink)}"+
+ ".oc-per{display:flex;gap:4px;background:var(--surface-2);border-radius:12px;padding:3px;overflow-x:auto;scrollbar-width:none}.oc-per button{border:0;background:none;border-radius:9px;padding:7px 11px;font:inherit;font-size:.8rem;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}.oc-per button[aria-pressed=true]{background:var(--surface);color:var(--brand);box-shadow:var(--sh-1)}"+
+ ".oc-fbt{flex:none}.oc-fl2{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;width:100%;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.oc-fl2 .ce-fld{flex:1 1 140px;min-width:0}.oc-fl2 input,.oc-fl2 select{width:100%}.oc-fil{flex-direction:column;align-items:stretch!important}"+
+ ".oc-fun{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 10px}.oc-fs{position:relative;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 10px 10px;text-align:left;cursor:pointer;font:inherit;color:var(--ink);box-shadow:var(--sh-1);border-top:4px solid var(--oc);transition:transform .15s}.oc-fs:hover{transform:translateY(-2px)}"+
+ ".oc-fs b{display:block;font-size:1.6rem;font-weight:800;line-height:1;color:var(--oc);font-variant-numeric:tabular-nums}.oc-fs span{display:block;margin-top:5px;font-size:.74rem;font-weight:700;color:var(--muted);line-height:1.2}.oc-fs>i{position:absolute;right:-8px;top:50%;width:10px;height:10px;border-top:2px solid var(--line);border-right:2px solid var(--line);transform:translateY(-50%) rotate(45deg);background:var(--bg);z-index:1}"+
+ ".oc-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px;margin-bottom:10px}.oc-g2 .block{margin:0}.oc-hh{display:flex;justify-content:space-between;align-items:center}.oc-minis{display:grid;gap:6px}"+
+ ".oc-mini{display:grid;grid-template-columns:6px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 10px 8px 8px;text-align:left;font:inherit;color:var(--ink);cursor:pointer}.oc-mini:hover{border-color:var(--oc)}.oc-mini>i{align-self:stretch;border-radius:3px;background:var(--oc)}.oc-mini b{display:block;font-size:.84rem}.oc-mini small{display:block;color:var(--muted);font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oc-mini em{font-style:normal;font-weight:800;font-size:.8rem;color:var(--muted)}"+
+ ".oc-ok,.oc-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:22px 10px;color:var(--muted)}.oc-ok b,.oc-empty b{color:#15803D;font-size:1.05rem}.oc-empty b{color:var(--ink)}"+
+ ".oc-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin:0 0 6px}.oc-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.oc-leg i.ln{height:3px;border-radius:2px;background:#16A34A;vertical-align:2px}.oc-leg b{color:var(--ink)}"+
+ ".oc-trend{width:100%;height:190px;display:block;overflow:visible}.oc-trend text{font-size:10px;fill:var(--muted);font-family:inherit}.oc-trend .gl{stroke:var(--line);stroke-width:1}"+
+ ".oc-split{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:2px 0 8px}.oc-split i{display:block;min-width:2px}"+
+ ".oc-qt{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}.oc-qt span{font-size:.76rem;background:var(--surface-2);border-radius:8px;padding:3px 8px;color:var(--muted)}.oc-qt b{color:var(--ink)}.oc-qt .oc-dif{background:#FEE2E2;color:#B91C1C;font-weight:800}.oc-qt .oc-dok{background:#DCFCE7;color:#15803D;font-weight:800}"+
+ ".oc-ac{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.oc-prim{padding:7px 14px!important;font-size:.82rem!important;min-height:0!important;width:auto!important;margin:0!important}"+
+ ".oc-tbar{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}.oc-tbar .oc-chips{margin:0;flex:1 1 420px}.oc-vw{display:flex;gap:8px;align-items:center}.oc-ord select{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:.82rem;background:var(--surface);color:var(--ink)}.oc-vseg button{font-size:.8rem;padding:7px 12px;white-space:nowrap}"+
+ ".oc-tw{padding:0!important;overflow:auto}.oc-tab{width:100%;border-collapse:collapse;font-size:.82rem}.oc-tab th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:9px 10px;white-space:nowrap}.oc-tab td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top}.oc-tab .n{text-align:right;font-variant-numeric:tabular-nums}"+
+ ".oc-tab tbody tr{cursor:pointer}.oc-tab tbody tr:hover,.oc-tab tbody tr:focus{background:var(--brand-soft);outline:0}.oc-tab tr.eu td:first-child{box-shadow:inset 3px 0 #F59E0B}.oc-tab .oc-st{white-space:nowrap}.oc-tac{display:block;color:#B45309;font-weight:700;margin-top:3px}"+
+ ".oc-tab td{white-space:nowrap}.oc-tab td:nth-child(4){max-width:280px;overflow:hidden;text-overflow:ellipsis}.oc-tab td:nth-child(8),.oc-tab td:nth-child(9){max-width:150px;overflow:hidden;text-overflow:ellipsis}.oc-ord .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}"+
+ ".oc-seg button{white-space:nowrap}@media (max-width:560px){.oc-seg button{font-size:.86rem;padding-left:4px;padding-right:4px}.oc-seg{flex:1 1 100%}.oc-tb{width:100%}.oc-tb .btn{flex:1}}"+
+ ".oc-dmin{max-width:760px}.oc-dmin .oc-card{margin:0;box-shadow:none}.oc-dmin summary{cursor:default}"+
+ ".oc-cards .oc-card{transition:box-shadow .15s}.oc-cards .oc-card:hover{box-shadow:var(--sh-2)}"+
+ "@media (max-width:900px){.oc-fun{grid-template-columns:repeat(3,minmax(0,1fr))}.oc-fs>i{display:none}.oc-g2{grid-template-columns:1fr}}"+
+ "@media (max-width:560px){.oc-fun{grid-template-columns:repeat(2,minmax(0,1fr))}.oc-fs b{font-size:1.35rem}.oc-per{width:100%}.oc-per button{flex:1}.oc-fl1{flex-wrap:wrap}.oc-qq{flex:1 1 100%}.oc-per{flex:1 1 auto;width:auto}.oc-fl1 .oc-fbt{flex:none}.oc-tbar .oc-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding-bottom:2px}.oc-tbar .oc-chips button{white-space:nowrap}.oc-vw{width:100%;justify-content:space-between}.oc-tb .btn{padding:6px 10px}}"+
  ".oc-nb{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:.68rem;font-weight:800;text-align:center;margin-left:6px;padding:0 4px}";
  document.head.appendChild(s);})();
 
@@ -5229,7 +5313,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","ocsa"]],["Solicitação Operacional",["lib","vales","cvl","mis","chres","coz"]],["Controle de Estoque",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Estoque",["metas","desemp","feedback","ncaud","ncenc","ocio","cha","com","fechamento","registros"]],["Recebimento",["rcha"]],["Separação",["sep"]],["Prevenção de Perdas",["pp","cozv","ncava"]],["Sistema",["rot","bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v303 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v304 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -5326,7 +5410,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v303</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v304</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -5448,8 +5532,15 @@ html.desk .lg-foot{color:var(--muted);max-width:420px}
 `;document.head.appendChild(s);})();
 
 // ===== Visual: modo noturno, menu lateral oculto, login novo e novidades =====
-const NOV_ID="2026-12-11a";
+const NOV_ID="2026-12-31a";
 const NOVIDADES=[
+  ["Ocorrências SAC / ADEGA","Painel novo em Solicitações internas: cada contagem respondida vira ocorrência, com funil das etapas, filmagens do BOX, decisão da gestão, veredicto e tipo de tratativa."],
+  ["Ocorrências","\"Precisa de você\", gráfico de abertas × encerradas por dia, prazo, filiais, produtos, motoristas e BOX com mais ocorrências, visão em tabela e avisos automáticos."],
+  ["Suas pendências","No Início aparece o que está esperando uma ação sua, com atalho direto."],
+  ["SAC e ADEGA","Novos motivos: Avaria, Vencido, Vencimento e Enviado sem NF-e (também na solicitação de contagem)."],
+  ["Liberação","Excel com produto, quantidade, data e emissor por colaborador/motorista; excluir com motivo obrigatório e guia Excluídas; cadastro de produtos."],
+  ["Fotos","Fotos da galeria em HEIC/HEIF (iPhone e Samsung) são convertidas sozinhas; mensagens de erro mais claras."],
+  ["Visual","Transições mais suaves entre telas, foco visível no teclado e acabamento renovado nos cartões e botões."],
   ["NC de avaria","NC dos encarregados ganhou a aba NC de avaria: registre os itens avariados da auditoria, com fotos, e imprima a NC para o encarregado."],
   ["Cozinha","Fixos (tempo indeterminado) são contabilizados todo dia sem passar pelo vigia; 30 dias passam pela portaria com observação obrigatória; revalidação a cada 30 dias; cadastro e análise novos."],
   ["Separação","Novo setor na barra lateral: fechamento único, sobras e faltas (8074), hora a hora (8343) e pontuação com comissão (8173)."],
@@ -5528,7 +5619,7 @@ function novMostrar(force){if(!LOGIN)return;if(!force&&store.get("audcd_nov","")
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)location.reload();});setInterval(()=>{if(Date.now()-ultMexe>120000&&!digitando())location.reload();},15000);});
     const chk=()=>{navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});verSite();};
     /* v292: confere a versão publicada direto no servidor; se o aparelho ficou preso numa versão velha, limpa a cópia e recarrega */
-    const APPV=("app v303").slice(5);
+    const APPV=("app v304").slice(5);
     window.forcarAtualizacao=async function(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>/^sta-v/.test(k)).map(k=>caches.delete(k)));}catch(e){}location.replace(location.pathname+"?u="+Date.now());};
     async function verSite(){try{const t=await (await fetch("sw.js?c="+Date.now(),{cache:"no-store"})).text(),m=t.match(/sta-v(\d+)/);if(!m||m[1]===APPV||+m[1]<+APPV)return;
       const k="audcd_forca_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
@@ -6333,7 +6424,17 @@ function hmMobBind(box){const q=$("hmx-q");if(q)q.oninput=()=>{const t=q.value.t
  "#home .hm-tile .hm-ic{width:54px!important;height:54px!important;border-radius:17px!important;display:grid;place-items:center;background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c) 70%,#000))!important;box-shadow:0 6px 14px color-mix(in srgb,var(--c) 30%,transparent)}#home .hm-tile .hm-ic svg{stroke:#fff!important;width:25px;height:25px}"+
  "#home .hm-tile b{font-size:11px!important;font-weight:600!important;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#home .hm-tile:active .hm-ic{transform:scale(.92)}"+
  "#home .hm-grp{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px 10px 14px;margin-bottom:12px}#home.hmx-busca .hm-hero,#home.hmx-busca .hm-stats,#home.hmx-busca .hmx-sec,#home.hmx-busca .hm-aside{display:none}}";document.head.appendChild(s);})();
-function paintInicio(){const box=$("home");if(!box)return;setTimeout(gsAviso,50);{const o=$("cnt-sf");if(o&&o.closest("#home"))o.remove();}const nome=String(curtoNome(nomeAud())||"").toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()),m=msgDia(),dt=new Date();
+/* v304: Suas pendências no Início (ocorrências SAC / ADEGA esperando uma ação minha) */
+let OCO_RES=null,OCO_RES_T=0;
+async function hmPend(){const el=$("hm-pend");if(!el||!LOGIN||!ocoVer())return;
+  const pinta=()=>{const e=$("hm-pend");if(!e)return;const M=(OCO_RES||[]).filter(o=>ocoMinhaAcao(o));
+    e.innerHTML='<div class="hm-card hm-pend'+(M.length?'':' ok')+'"><div class="hp-h"><span class="hm-mh">Suas pendências</span>'+(M.length?'<b>'+M.length+'</b>':'')+'</div>'+
+      (M.length?'<div class="hp-l">'+M.slice(0,3).map(o=>'<button type="button" data-hpo="'+esc(o.ID_Ocorrencia)+'"><i style="background:'+(OCO_COR[o.Status]||"#64748B")+'"></i><span><b>'+esc(ocoMinhaAcao(o))+'</b><small>'+esc(o.Codigo_Produto)+' · Carreg. '+esc(o.Carregamento||"")+'</small></span></button>').join("")+'</div><button type="button" class="hp-go" data-hpg="1">Abrir Ocorrências SAC / ADEGA →</button>'
+        :'<p class="hp-ok">Tudo em dia ✓<small>Nenhuma ocorrência esperando você.</small></p>')+'</div>';
+    e.querySelectorAll("[data-hpo],[data-hpg]").forEach(b=>b.onclick=()=>{OCO.tab="acomp";OCO.f.st="acao";go("ocsa");if(b.dataset.hpo){const id=b.dataset.hpo;const t=setInterval(()=>{if(OCO.rows&&!OCO.busy){clearInterval(t);ocoDetalhe(id);}},300);setTimeout(()=>clearInterval(t),15000);}});};
+  if(OCO_RES)pinta();if(Date.now()-OCO_RES_T<120000)return;OCO_RES_T=Date.now();
+  try{const j=await ppPost({acao:"oco_ler",resumo:true});OCO_RES=(j.ocorrencias||[]).filter(o=>o.ID_Ocorrencia);pinta();}catch(e){OCO_RES_T=0;}}
+function paintInicio(){const box=$("home");if(!box)return;setTimeout(gsAviso,50);setTimeout(hmPend,400);{const o=$("cnt-sf");if(o&&o.closest("#home"))o.remove();}const nome=String(curtoNome(nomeAud())||"").toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()),m=msgDia(),dt=new Date();
   const tiles=HM_GR.map(([t,c,vs])=>{const ok=vs.filter(v=>podeVer(v)&&BAND[v]&&(()=>{const b=document.querySelector('nav button[data-v="'+v+'"]');return b&&!b.hidden;})());if(!ok.length)return "";
     return '<div class="hm-grp"><div class="hm-gt"><i style="background:'+c+'"></i>'+t+'</div><div class="hm-tiles">'+ok.map(v=>'<button type="button" class="hm-tile" data-hgo="'+v+'" style="--c:'+c+'"><span class="hm-ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+(APP_ICO[v]||APP_ICO.registros)+'</svg></span><b>'+esc(APP_NOME[v]||BAND[v][0])+'</b></button>').join("")+'</div></div>';}).join("");
   box.innerHTML='<section class="hm-hero"><div class="hm-sky"></div>'+hmCena()+
@@ -6341,7 +6442,7 @@ function paintInicio(){const box=$("home");if(!box)return;setTimeout(gsAviso,50)
       '</section>'+
     hmMobHTML()+'<div class="hm-stats">'+(ehGest()?gmHojeEquipe():hmHoje()).map(s=>'<div class="hm-st" style="--c:'+s.c+'"><b data-n="'+s.v+'">0</b><span>'+s.t+'</span></div>').join("")+'</div>'+
     (ehGest()?gmEquipeCard():'')+'<div class="hm-cols"><div class="hm-main"><h3 class="hm-h">O que vamos fazer agora?</h3>'+tiles+'</div>'+
-    '<aside class="hm-aside">'+
+    '<aside class="hm-aside"><div id="hm-pend"></div>'+
       '<button type="button" class="hm-card hm-msg" id="hm-msg" aria-label="Mensagem do dia (toque para virar)"><div class="hm-mf"><span class="hm-mh">Mensagem do dia</span><blockquote>“'+esc(m.fe[0])+'”</blockquote><cite>'+esc(m.fe[1])+'</cite></div><div class="hm-mb"><span class="hm-mh">Logística</span><blockquote>'+esc(m.lg)+'</blockquote><cite>toque para virar</cite></div></button></aside></div>';
   box.querySelectorAll("[data-hgo]").forEach(b=>b.onclick=()=>go(b.dataset.hgo));hmMobBind(box);
   $("hm-msg").onclick=e=>e.currentTarget.classList.toggle("vira");
