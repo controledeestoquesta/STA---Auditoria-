@@ -4264,7 +4264,10 @@ function rotAuto(de,ate){const C=rotCfg(),A={},add=(mat,atv,qtd,det)=>{const a=r
 function rotAj(){const k=CE.cAte.slice(0,7);return ((CE.aj||{})[k])||{};}
 
 // ---- resumo com comissão automática, descontos de rotinas e ajustes manuais ----
+const CE_PAR={"10000511":"10003250"};/* v307: Olímpio recebe os mesmos descontos de rotina do Francisco André (conferentes da devolução) */
+const CE_FER_IGN={"10000511":["2026-12"]};/* v307: Olímpio não esteve de férias em dezembro/2026 */
 function ceResumo(){const R=ceResumoBase(),Au={},Pn=rotPenal(CE.cDe,CE.cAte),AJ=rotAj(),pc=cePeriodo(CE.cDe,CE.cAte);
+  Object.entries(CE_PAR).forEach(([m,base])=>{if(Pn.some(p=>p.mat===m))return;Pn.filter(p=>p.mat===base).forEach(p=>Pn.push(Object.assign({},p,{mat:m,txt:(p.txt||"")+" · mesmo desconto de "+ceNomeMat(base).split(" ")[0]})));});
   const byMat={};R.rows.forEach(o=>byMat[o.mat]=o);
   const garante=m=>{if(byMat[m])return byMat[m];const f=ceFunc(m);const o={mat:m,n:0,total:0,f,nome:f?f.nome:ceNomeMat(m),pc:pc[m]||{presente:0,falta:0},err:0,desc:0,bonus:0,bdet:{v:0}};R.rows.push(o);byMat[m]=o;return o;};
   Object.keys(Au).forEach(garante);Pn.forEach(p=>garante(p.mat));Object.keys(AJ).forEach(garante);
@@ -4274,7 +4277,7 @@ function ceResumo(){const R=ceResumoBase(),Au={},Pn=rotPenal(CE.cDe,CE.cAte),AJ=
   /* férias na chamada: sem comissão no mês de férias (ou só nos dias de férias, conforme a regra) */
   {const FR=rotCfg().feriasRegra||"mes";if(FR!=="nao"){const fe={};(CE.cha||[]).forEach(r=>{if(CE_LAB2K[r.Status]!=="ferias")return;const d=ceIso(r.Data);if(d)(fe[r.Matricula]=fe[r.Matricula]||new Set()).add(d);});
     const pm=[];for(let d=new Date(CE.cDe+"T12:00:00");d.toISOString().slice(0,10)<=CE.cAte;d.setMonth(d.getMonth()+1,1)){const m=d.toISOString().slice(0,7);if(!pm.includes(m))pm.push(m);}
-    R.rows.forEach(o=>{const s=fe[o.mat];if(!s)return;const meses=new Set([...s].map(d=>d.slice(0,7)));if(!pm.some(m=>meses.has(m)))return;const corta=l=>FR==="mes"?meses.has(l._d.slice(0,7)):s.has(l._d);
+    R.rows.forEach(o=>{const s=fe[o.mat];if(!s)return;if((AJ[o.mat]&&AJ[o.mat].semFerias)||pm.some(m=>(CE_FER_IGN[o.mat]||[]).includes(m)))return;const meses=new Set([...s].map(d=>d.slice(0,7)));if(!pm.some(m=>meses.has(m)))return;const corta=l=>FR==="mes"?meses.has(l._d.slice(0,7)):s.has(l._d);
       const v=ceLancs().filter(l=>l.Matricula===o.mat&&corta(l)).reduce((a,l)=>a+l._t,0),todo=FR==="mes"&&pm.every(m=>meses.has(m)),dias=[...s].filter(d=>d>=CE.cDe&&d<=CE.cAte).length;
       o.fer={dias,v,todo,regra:FR,antes:o.final};if(o.override==null)o.final=todo?0:Math.max(0,o.final-v);});}}
   /* v306: só recebe comissão quem está cadastrado na chamada do Controle de Estoque */
@@ -4287,10 +4290,11 @@ function ceAjustar(mat){if(!rotPriv()){toast("Somente 10002939 e 10002001 podem 
   const d=prompt("Desconto manual para "+ceNomeMat(mat)+" em "+ceMesNome(k)+" (R$, use negativo para devolver):",a.desconto!=null?String(a.desconto).replace(".",","):"0");if(d==null)return;
   const f=prompt("Valor final manual (deixe vazio para usar o cálculo automático):",a.final!=null?String(a.final).replace(".",","):"");if(f==null)return;
   const o=prompt("Motivo do ajuste (opcional):",a.obs||"");if(o==null)return;
-  const item={desconto:ceParse(d),final:String(f).trim()===""?null:ceParse(f),obs:o.trim(),por:(nomeAud()||"")+" ("+auditor+")",em:fmtDT(new Date())};
+  const sf=confirm("Desconsiderar férias de "+ceNomeMat(mat)+" em "+ceMesNome(k)+"?\n\nOK = não está de férias (recebe a comissão normal)\nCancelar = usar o que está na chamada");
+  const item={desconto:ceParse(d),final:String(f).trim()===""?null:ceParse(f),obs:o.trim(),semFerias:sf||undefined,por:(nomeAud()||"")+" ("+auditor+")",em:fmtDT(new Date())};
   ceAjGravar(k,mat,item).then(()=>{toast("Ajuste salvo – já aparece para os outros gestores.");ceRender();}).catch(e=>toast(e.message));}
 /* grava o ajuste de um colaborador mesclando no servidor (não apaga o que o outro gestor salvou); servidor antigo: lê, mescla e grava */
-async function ceAjGravar(k,mat,item){const vazio=!item||(!item.desconto&&item.final==null&&!item.obs);
+async function ceAjGravar(k,mat,item){const vazio=!item||(!item.desconto&&item.final==null&&!item.obs&&!item.semFerias);
   try{const j=await ppPost({acao:"com_aj",mes:k,mat,item:vazio?null:item});if(j&&j.ajustes){CE.aj=j.ajustes;CE.ajSig=JSON.stringify(CE.aj);return;}}
   catch(e){if(!/desconhecid|inv[aá]lid[ao] a[cç][aã]o|n[aã]o reconhecid|acao/i.test(e.message||""))throw e;}
   const a=await ppPost({acao:"com_ler",chaves:["ajustes"]});const aj=(a.valores&&a.valores.ajustes)||{},M=aj[k]=aj[k]||{};if(vazio)delete M[mat];else M[mat]=item;
@@ -4495,7 +4499,9 @@ async function ceAutoSync(){if(!ceCom()||!CE.cfg||!CE.lanc||!FECH.dados)return;c
       want["AUTO-8066N-"+C.resp8066+"-"+mes.replace("-","")]={a:rotAtiv("Inventário 8066 – inventários"),mat:C.resp8066,dia:dImp,qtd:new Set(R8.map(r=>r.Ultimo_Inventario).filter(Boolean)).size};}}
   // 8173: PONTOS × Conferente Devolução (Francisco e Olimpio) — última importação do mês
   {const L=rotTab("r8173"),mes=hoje.slice(0,7);const dImp=[...new Set(L.map(r=>ceIso(r.Data_Importacao)))].filter(d=>d.slice(0,7)===mes).sort().pop();const a=rotAtivAny("Conferente Devolução");CE.autoDiag=CE.autoDiag||{};CE.autoDiag["Conferente Devolução"]={a,mat:"10003250 / 10000511"};
-    if(dImp&&a)L.filter(r=>ceIso(r.Data_Importacao)===dImp&&["10003250","10000511"].includes(String(r.Matricula).trim())).forEach(r=>{want["AUTO-8173-"+r.Matricula+"-"+mes.replace("-","")]={a,mat:String(r.Matricula).trim(),dia:dImp,qtd:ceParse(r.Pontos)};});}
+    /* v307: os dois são conferentes da devolução — a pontuação do Francisco André vale também para o Olímpio */
+    if(dImp&&a){const Ls=L.filter(r=>ceIso(r.Data_Importacao)===dImp),pts=m=>Ls.filter(r=>String(r.Matricula).trim()===m).reduce((s,r)=>s+ceParse(r.Pontos),0);const q=pts("10003250")||pts("10000511");
+      if(q)["10003250","10000511"].forEach(m=>{want["AUTO-8173-"+m+"-"+mes.replace("-","")]={a,mat:m,dia:dImp,qtd:q};});}}
   // Cadastro preventivo: códigos validados importados por dia × atividade de cadastro (responsável pelo cadastro)
   if(C.respCad){const o={};rotTab("cad").forEach(r=>{const d=ceIso(r.Data_Importacao);if(d>=ini&&d<=hoje)(o[d]=o[d]||new Set()).add(String(r.Codigo||""));});Object.entries(o).forEach(([k,st])=>put("CAD",C.respCad,k,"Cadastro",st.size));if(!Object.keys(o).length)put("CAD",C.respCad,hoje,"Cadastro",0);}
   // Procura (Leandro Joaquim): R$ por lançamento × atividade "Procura" + % do valor evitado (itens encontrados)
@@ -5334,7 +5340,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","ocsa"]],["Solicitação Operacional",["lib","vales","cvl","mis","chres","coz"]],["Controle de Estoque",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Estoque",["metas","desemp","feedback","ncaud","ncenc","ocio","cha","com","fechamento","registros"]],["Recebimento",["rcha"]],["Separação",["sep"]],["Prevenção de Perdas",["pp","cozv","ncava"]],["Sistema",["rot","bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v306 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v307 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -5431,7 +5437,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v306</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v307</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -5640,7 +5646,7 @@ function novMostrar(force){if(!LOGIN)return;if(!force&&store.get("audcd_nov","")
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)location.reload();});setInterval(()=>{if(Date.now()-ultMexe>120000&&!digitando())location.reload();},15000);});
     const chk=()=>{navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});verSite();};
     /* v292: confere a versão publicada direto no servidor; se o aparelho ficou preso numa versão velha, limpa a cópia e recarrega */
-    const APPV=("app v306").slice(5);
+    const APPV=("app v307").slice(5);
     window.forcarAtualizacao=async function(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>/^sta-v/.test(k)).map(k=>caches.delete(k)));}catch(e){}location.replace(location.pathname+"?u="+Date.now());};
     async function verSite(){try{const t=await (await fetch("sw.js?c="+Date.now(),{cache:"no-store"})).text(),m=t.match(/sta-v(\d+)/);if(!m||m[1]===APPV||+m[1]<+APPV)return;
       const k="audcd_forca_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
