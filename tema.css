@@ -1296,3 +1296,6 @@ html.mob .bnav,html.mob nav.mob-bar{backdrop-filter:saturate(1.4) blur(14px);-we
 .ce-dset .save{width:auto;margin:0;padding:10px 18px}
 .gx-cols.gx-one{grid-template-columns:minmax(0,1fr)!important}
 @media (max-width:560px){.ce-dsc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ce-dsc button{white-space:nowrap}.ce-dset .save{width:100%}}
+/* v309: cesta básica – valor manual e impressão da comissão */
+.cb-acts{display:flex;justify-content:flex-end;margin:0 0 10px}.cb-acts .save{width:auto;margin:0;padding:10px 18px}
+.cb-risc{text-decoration:line-through;color:var(--muted)}
