@@ -1457,3 +1457,215 @@ html[data-vis="vidro"].desk .band h1{background:linear-gradient(120deg,#0A1A36 0
 html[data-vis="vidro"][data-theme="dark"].desk .band h1{background:linear-gradient(120deg,#FFFFFF 0%,#9CC0FF 60%,#67E8F9 110%);-webkit-background-clip:text;background-clip:text}
 /* aparelhos mais fracos: menos desfoque */
 @media (max-width:560px){html[data-vis="vidro"]{--g-blur:saturate(1.6) blur(14px)}}
+
+/* v311 · vidro mais leve: sem animação no fundo, sem luz de cursor e desfoque só nas superfícies grandes */
+html[data-vis="vidro"]::before{animation:none!important;inset:0!important}
+html[data-vis="vidro"] :is(.hm-tile,.ce-kpi,.cv-k,.ocs-fs,.ocs-mini,.hm-pend,.pcg-hh,.btn,.sb-kbtn,.hd-b){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-vis="vidro"] :is(.hm-tile,.ce-kpi,.cv-k,.hm-card,.ocs-fs,.ocs-mini)::after{display:none!important}
+html[data-vis="vidro"] :is(.hm-tile,.ce-kpi,.cv-k,.ocs-fs,.ocs-mini){background:rgba(255,255,255,.78)!important}
+html[data-vis="vidro"][data-theme="dark"] :is(.hm-tile,.ce-kpi,.cv-k,.ocs-fs,.ocs-mini){background:rgba(16,30,62,.82)!important}
+html[data-vis="vidro"] .block .block,html[data-vis="vidro"] .block :is(.ce-kpi,.cv-k){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-vis="vidro"] .hm-tile{will-change:auto!important;transform:none}
+html[data-vis="vidro"] .hm-tile:hover{transform:translateY(-2px)!important}
+html[data-vis="vidro"] .hm-tile:hover .hm-ic{transform:none}
+html[data-vis="vidro"]{--g-blur:saturate(1.5) blur(14px)}
+@media (max-width:900px){html[data-vis="vidro"]{--g-blur:blur(10px)}html[data-vis="vidro"] .block{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,255,255,.86)!important}html[data-vis="vidro"][data-theme="dark"] .block{background:rgba(14,26,54,.9)!important}}
+.vx-rp{display:none!important}
+/* v311: câmera dentro do portal */
+html.cam-on,html.cam-on body{overflow:hidden}
+.cam-ov{position:fixed;inset:0;z-index:2000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,var(--ui)}
+.cam-ov video,.cam-ov .cam-prev{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.cam-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
+.cam-top span{font-weight:700;font-size:.95rem;letter-spacing:.01em}
+.cam-top button{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.1rem;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.cam-top button.on{background:#FACC15;color:#000}
+.cam-msg{position:relative;z-index:2;margin:auto 20px;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.6);text-align:center;font-size:.95rem}
+.cam-bar{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-around;padding:22px 18px calc(26px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(0,0,0,.7),transparent)}
+.cam-sh{width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:transparent;padding:5px;cursor:pointer}
+.cam-sh i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .12s}
+.cam-sh:active i{transform:scale(.88)}
+.cam-s{min-width:82px;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:14px;padding:9px 10px;font:600 .78rem/1.2 inherit;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.cam-use{border:0;background:#22C55E;color:#fff;border-radius:999px;padding:15px 26px;font:800 1rem inherit;box-shadow:0 10px 24px -8px rgba(34,197,94,.7)}
+/* v311: janelas sempre opacas e legíveis no vidro */
+html[data-vis="vidro"] .nov-bg .nov{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-vis="vidro"][data-theme="dark"] .nov-bg .nov{background:#0D1628!important}
+html[data-vis="vidro"] :is(.nov-bg,.ocs-mod,#al-box){-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.adm-lib{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-left:4px solid #F59E0B!important;margin:0 0 12px}
+.adm-lib b{display:block}.adm-lib span{display:block;font-size:.84rem;color:var(--muted);margin-top:2px;max-width:640px}
+/* v311: Início — fluxo logístico do CD no lugar da empilhadeira e do caminhão */
+#home .hm-hero .hm-flow{position:absolute;right:24px;left:auto;top:auto;bottom:26px;transform:none;width:min(54%,660px);height:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-items:start;-webkit-mask-image:none;mask-image:none;z-index:2}
+#home .hf-line{position:absolute;left:10%;right:10%;top:30px;width:80%;height:16px;overflow:visible;pointer-events:none}
+#home .hf-line path{fill:none;stroke:rgba(255,255,255,.28);stroke-width:3;stroke-dasharray:2 10;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#home .hf-dot{fill:#FCD34D;filter:drop-shadow(0 0 6px rgba(252,211,77,.9))}
+#home .hf-st{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:#fff;cursor:pointer;padding:0 2px;font:inherit;text-align:center}
+#home .hf-st:disabled{cursor:default;opacity:.55}
+#home .hf-ic{position:relative;width:62px;height:62px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(0,0,0,.6);transition:transform .2s ease,background .2s ease,box-shadow .2s ease}
+#home .hf-ic svg{width:28px;height:28px;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#home .hf-ic::after{content:"";position:absolute;inset:-6px;border-radius:24px;border:2px solid var(--c);opacity:0;animation:hf-pulse 5s ease-out infinite;animation-delay:calc(var(--i) * 1s)}
+@keyframes hf-pulse{0%{opacity:.7;transform:scale(.92)}40%{opacity:0;transform:scale(1.12)}100%{opacity:0}}
+#home .hf-ic em{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#fff;color:#0B2A6B;font:800 .72rem/22px var(--ui);font-style:normal;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+#home .hf-st b{font-size:.86rem;font-weight:800;letter-spacing:-.01em}
+#home .hf-st small{font-size:.7rem;color:rgba(255,255,255,.72);line-height:1.25;max-width:120px}
+#home .hf-st:not(:disabled):hover .hf-ic,#home .hf-st:not(:disabled):focus-visible .hf-ic{transform:translateY(-4px);background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 16px 30px -12px var(--c)}
+@media (prefers-reduced-motion:reduce){#home .hf-ic::after{animation:none}#home .hf-dot{display:none}}
+html.mob #home .hm-hero .hm-flow{position:relative!important;right:auto;top:auto;transform:none;width:100%;order:2;margin:10px 0 2px;gap:2px}
+html.mob #home .hf-line{top:22px}
+html.mob #home .hf-ic{width:46px;height:46px;border-radius:15px}html.mob #home .hf-ic svg{width:22px;height:22px}
+html.mob #home .hf-st b{font-size:.66rem}html.mob #home .hf-st small{display:none}
+html.mob #home .hm-hero svg.hm-scene{display:none!important}
+
+/* =====================================================================
+   v311 · CELULAR MODELO iPHONE — fonte do sistema, barra de navegação e
+   barra de abas translúcidas, listas agrupadas, controles no padrão iOS
+   ===================================================================== */
+html.mob{--ios-bg:#F2F2F7;--ios-card:#FFFFFF;--ios-sep:rgba(60,60,67,.18);--ios-lbl2:rgba(60,60,67,.62);--ios-tint:#1546C8;--ios-fill:rgba(118,118,128,.12);
+  --surface:#FFFFFF;--surface-2:#F2F2F7;--line:rgba(60,60,67,.16);--bg:#F2F2F7;--ink:#000;--muted:rgba(60,60,67,.62);--brand-soft:rgba(21,70,200,.10);
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif}
+html.mob[data-theme="dark"]{--ios-bg:#000;--ios-card:#1C1C1E;--ios-sep:rgba(84,84,88,.6);--ios-lbl2:rgba(235,235,245,.6);--ios-tint:#4F8BFF;--ios-fill:rgba(118,118,128,.24);
+  --surface:#1C1C1E;--surface-2:#2C2C2E;--line:rgba(84,84,88,.55);--bg:#000;--ink:#fff;--muted:rgba(235,235,245,.6);--brand:#4F8BFF;--brand-soft:rgba(79,139,255,.16)}
+@media (prefers-color-scheme:dark){html.mob:not([data-theme="light"]){--ios-bg:#000;--ios-card:#1C1C1E;--ios-sep:rgba(84,84,88,.6);--ios-lbl2:rgba(235,235,245,.6);--ios-tint:#4F8BFF;--ios-fill:rgba(118,118,128,.24);
+  --surface:#1C1C1E;--surface-2:#2C2C2E;--line:rgba(84,84,88,.55);--bg:#000;--ink:#fff;--muted:rgba(235,235,245,.6);--brand:#4F8BFF;--brand-soft:rgba(79,139,255,.16)}}
+html.mob body{font-family:var(--ui)!important;background:var(--ios-bg)!important;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+html.mob[data-vis="vidro"]::before{display:none}
+html.mob :is(h1,h2,h3,.save,.btn,nav button,input,select,textarea,button){font-family:var(--ui)!important}
+/* barra de navegação (topo) */
+html.mob header,html.mob[data-vis="vidro"] header{background:rgba(11,42,107,.86)!important;-webkit-backdrop-filter:saturate(1.8) blur(20px)!important;backdrop-filter:saturate(1.8) blur(20px)!important;box-shadow:none!important;border-bottom:.5px solid rgba(255,255,255,.18)!important}
+html.mob .band,html.mob[data-vis="vidro"] .band{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--ink)!important;padding:14px 18px 6px!important;margin:0!important;border-radius:0!important}
+html.mob .band h1{color:var(--ink)!important;-webkit-text-fill-color:currentColor;background:none!important;font-size:2.05rem!important;font-weight:800!important;letter-spacing:-.025em!important;line-height:1.1!important}
+html.mob .band p,html.mob .band .sub{color:var(--ios-lbl2)!important;font-size:.94rem!important}
+html.mob .band-in[data-g]::before{color:var(--ios-tint)!important}
+/* cartões = grupos do iOS */
+html.mob :is(.block,.hm-card,.ce-kpi,.cv-k,.hm-tile,.ocs-fs,.ocs-mini,.hm-pend),html.mob[data-vis="vidro"] :is(.block,.hm-card,.ce-kpi,.cv-k,.hm-tile,.ocs-fs,.ocs-mini,.hm-pend){background:var(--ios-card)!important;border:0!important;border-radius:14px!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.mob :is(.block,.hm-card,.hm-tile,.ce-kpi)::before{display:none!important}
+html.mob .block>h3,html.mob .block h3{font-size:1.06rem!important;font-weight:700!important}
+html.mob .field>label,html.mob .lbl{font-size:.8rem!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.02em;color:var(--ios-lbl2)!important}
+/* campos */
+html.mob :is(.in,.pcg-in,.ce-fld input,.ce-fld select,.ocs-f input,.ocs-f select,.ocs-f textarea,.ocs-qq),html.mob[data-vis="vidro"] :is(.in,.pcg-in,.ce-fld input,.ce-fld select,.ocs-f input,.ocs-f select,.ocs-f textarea,.ocs-qq){background:var(--ios-fill)!important;border:0!important;border-radius:10px!important;font-size:17px!important;min-height:44px;box-shadow:none!important}
+html.mob .in:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--ios-tint) 35%,transparent)!important}
+/* botões */
+html.mob .save,html.mob[data-vis="vidro"] .save{background:var(--ios-tint)!important;border:0!important;border-radius:14px!important;min-height:50px;font-size:17px!important;font-weight:600!important;box-shadow:none!important;letter-spacing:-.01em}
+html.mob .save:active{opacity:.75;transform:none}
+html.mob .btn,html.mob[data-vis="vidro"] .btn{background:var(--ios-fill)!important;border:0!important;color:var(--ios-tint)!important;border-radius:12px!important;font-weight:600!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* controle segmentado e escolhas */
+html.mob .seg{background:var(--ios-fill)!important;border:0!important;border-radius:9px!important;padding:2px!important;gap:0!important}
+html.mob .seg button{border:0!important;border-radius:7px!important;background:transparent!important;color:var(--ink)!important;font-size:13px!important;font-weight:600!important;min-height:32px;box-shadow:none!important;animation:none!important}
+html.mob .seg button[aria-pressed="true"]{background:var(--ios-card)!important;color:var(--ink)!important;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)!important}
+html.mob .mot button,html.mob[data-vis="vidro"] .mot button{background:var(--ios-card)!important;border:1.5px solid var(--ios-sep)!important;border-radius:12px!important;color:var(--ink)!important;font-weight:600!important;box-shadow:none!important}
+html.mob .mot button[aria-checked="true"],html.mob[data-vis="vidro"] .mot button[aria-checked="true"]{background:var(--ios-tint)!important;border-color:var(--ios-tint)!important;color:#fff!important;box-shadow:none!important}
+/* barra de abas (embaixo) */
+html.mob nav,html.mob[data-vis="vidro"] nav{left:0!important;right:0!important;bottom:0!important;border-radius:0!important;border:0!important;border-top:.5px solid var(--ios-sep)!important;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))!important;
+  background:color-mix(in srgb,var(--ios-card) 82%,transparent)!important;-webkit-backdrop-filter:saturate(1.8) blur(22px)!important;backdrop-filter:saturate(1.8) blur(22px)!important;box-shadow:none!important}
+html.mob nav button,html.mob[data-vis="vidro"] nav button{background:transparent!important;color:rgba(60,60,67,.6)!important;box-shadow:none!important;border-radius:10px!important;min-height:50px!important;font-size:10px!important;font-weight:500!important;letter-spacing:.01em!important}
+html.mob[data-theme="dark"] nav button{color:rgba(235,235,245,.6)!important}
+html.mob nav button[aria-current="page"],html.mob[data-vis="vidro"] nav button[aria-current="page"]{background:transparent!important;color:var(--ios-tint)!important;box-shadow:none!important}
+html.mob nav button .mb-i{width:25px!important;height:25px!important;stroke-width:1.8!important}
+html.mob nav .mb-menu,html.mob nav button.mb-more,html.mob nav button[data-mnu]{background:transparent!important;color:var(--ios-tint)!important}
+html.mob main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+/* janelas como "sheet" do iOS */
+html.mob .ocs-mod{align-items:flex-end!important;padding:0!important}
+html.mob .ocs-min{border-radius:14px 14px 0 0!important;max-height:92vh;max-width:none!important;background:var(--ios-card)!important;padding-bottom:env(safe-area-inset-bottom,0px)}
+html.mob .ocs-mh{justify-content:center!important;position:relative}
+html.mob .ocs-mh::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--ios-sep)}
+html.mob .ocs-mh .ocs-x{position:absolute;right:12px}
+/* Início: saudação no topo, como tela principal do iPhone */
+html.mob #home .hm-hero{order:-1!important;border-radius:22px!important}
+html.mob #home .hm-tile .hm-ic{border-radius:12px!important}
+html.mob .tag{border-radius:6px}
+html.mob .toast,html.mob #toast{border-radius:14px!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+html.mob #home .hm-hero .hf-ic svg,html.mob #home .hm-hero svg.hf-line{display:block!important}
+html.mob nav button{overflow:hidden}
+
+/* =====================================================================
+   v311 · FECHAMENTO — modelos Executivo e Painel (Clássico = o atual),
+   interações na tela e o mesmo modelo na impressão / PDF
+   ===================================================================== */
+.fx-mod{flex:none}
+.fx-mod button{white-space:nowrap}
+/* ---------- Executivo: sóbrio, números grandes, seções numeradas ---------- */
+.fx.fxm-exec{background:#fff!important;counter-reset:fxsec;font-family:"Plus Jakarta Sans",Arial,Helvetica,sans-serif}
+.fxm-exec .fx-h{background:#fff!important;color:#0B1B33!important;border-radius:0!important;padding:4px 0 14px 18px!important;border-bottom:2px solid #0B2A6B;position:relative;margin-bottom:6px}
+.fxm-exec .fx-h::before{content:"";position:absolute;left:0;top:4px;bottom:14px;width:6px;border-radius:3px;background:linear-gradient(180deg,#1546C8,#0EA5E9);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fxm-exec .fx-h::after{content:"SANTA THEREZINHA · CONTROLE DE ESTOQUE · CENTRO DE DISTRIBUIÇÃO";position:absolute;left:18px;top:-2px;font-size:8.5px;letter-spacing:.16em;font-weight:800;color:#E4333A}
+.fxm-exec .fx-h h1{color:#0B2A6B!important;font-size:24px!important;letter-spacing:-.02em;margin-top:12px!important}
+.fxm-exec .fx-h p,.fxm-exec .fx-h .r{color:#475569!important;opacity:1!important}
+.fxm-exec .fx-h .r{border:1px solid #E2E8F0;border-radius:10px;padding:8px 12px;background:#F8FAFC;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fxm-exec .fx-h .r b,.fxm-exec .fx-h p b{color:#0B1B33}
+.fxm-exec .fx-k{gap:0!important;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;background:#F8FAFF;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fxm-exec .fx-k>div{border:0!important;border-right:1px solid #E2E8F0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:12px 14px!important;border-top:0!important;position:relative}
+.fxm-exec .fx-k>div:last-child{border-right:0!important}
+.fxm-exec .fx-k>div::before{content:"";position:absolute;left:14px;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:currentColor;opacity:.0}
+.fxm-exec .fx-k b{font-size:28px!important;letter-spacing:-.025em}
+.fxm-exec .fx-k span{color:#64748B!important}
+.fxm-exec .fx-c{border:0!important;border-top:1px solid #E2E8F0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;padding:12px 2px 8px!important}
+.fxm-exec .fx-c>h3{counter-increment:fxsec;border:0!important;padding-left:0!important;color:#0B2A6B!important;font-size:11px!important;letter-spacing:.08em}
+.fxm-exec .fx-c>h3::before{content:counter(fxsec,decimal-leading-zero) "  ";position:static!important;width:auto!important;background:none!important;color:#0EA5E9;font-weight:900;margin-right:6px}
+.fxm-exec .fx-br .t{height:7px!important}
+/* ---------- Painel: escuro no topo, blocos coloridos, cara de dashboard ---------- */
+.fx.fxm-painel{background:linear-gradient(180deg,#EEF4FF 0%,#F8FAFF 240px)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fxm-painel .fx-h{background:radial-gradient(420px 160px at 90% 0%,rgba(56,189,248,.45),transparent 70%),linear-gradient(120deg,#071735 0%,#0B2A6B 55%,#1546C8 100%)!important;border-radius:16px!important;padding:18px 22px!important;box-shadow:0 14px 30px -18px rgba(11,42,107,.7)}
+.fxm-painel .fx-h h1{font-size:24px!important;letter-spacing:-.02em}
+.fxm-painel .fx-k{gap:10px!important}
+.fxm-painel .fx-k>div{border:0!important;border-radius:14px!important;padding:12px 14px!important;box-shadow:0 8px 20px -14px rgba(11,42,107,.45)!important;position:relative;overflow:hidden}
+.fxm-painel .fx-k>div:nth-child(6n+1){background:linear-gradient(135deg,#EFF6FF,#DBEAFE)!important}
+.fxm-painel .fx-k>div:nth-child(6n+2){background:linear-gradient(135deg,#F5F3FF,#EDE9FE)!important}
+.fxm-painel .fx-k>div:nth-child(6n+3){background:linear-gradient(135deg,#ECFEFF,#CFFAFE)!important}
+.fxm-painel .fx-k>div:nth-child(6n+4){background:linear-gradient(135deg,#ECFDF5,#D1FAE5)!important}
+.fxm-painel .fx-k>div:nth-child(6n+5){background:linear-gradient(135deg,#FFFBEB,#FEF3C7)!important}
+.fxm-painel .fx-k>div:nth-child(6n+6){background:linear-gradient(135deg,#FFF1F2,#FFE4E6)!important}
+.fxm-painel .fx-k b{font-size:27px!important}
+.fxm-painel .fx-c{border:0!important;border-radius:14px!important;box-shadow:0 10px 24px -18px rgba(11,42,107,.5)!important;padding:12px 14px!important;position:relative;overflow:hidden}
+.fxm-painel .fx-c::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#1546C8,#38BDF8);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fxm-painel .fx-c>h3{border-bottom:0!important;color:#0B2A6B!important}
+.fxm-painel .fx-c>h3::before{background:linear-gradient(180deg,#1546C8,#38BDF8)!important}
+.fxm-painel .fx-br .t{height:10px!important;background:#E8EEFB!important}
+/* ---------- interações (só na tela) ---------- */
+.fx-vivo .fx-c>h3{cursor:pointer;user-select:none}
+.fx-vivo .fx-c>h3::after{content:"▾";float:right;color:#94A3B8;font-size:11px;transition:transform .2s}
+.fx-vivo .fx-c.fx-min>h3::after{transform:rotate(-90deg)}
+.fx-vivo .fx-c.fx-min>:not(h3){display:none!important}
+.fx-vivo .fx-c.fx-min>h3{margin-bottom:0!important;border-bottom:0!important}
+.fx-vivo .fx-br{cursor:pointer;border-radius:6px;transition:opacity .2s,background .2s}
+.fx-vivo .fx-br:hover{background:#F1F5FF}
+.fx-vivo .fx-bars.sel .fx-br:not(.on){opacity:.32}
+.fx-vivo .fx-br.on{background:#EEF4FF;box-shadow:inset 3px 0 #1546C8}
+@media (prefers-reduced-motion:no-preference){
+  .fx-vivo .fx-k>div,.fx-vivo .fx-c{animation:fx-in .45s cubic-bezier(.2,.7,.2,1) both}
+  .fx-vivo .fx-k>div:nth-child(2){animation-delay:.05s}.fx-vivo .fx-k>div:nth-child(3){animation-delay:.1s}.fx-vivo .fx-k>div:nth-child(4){animation-delay:.15s}.fx-vivo .fx-k>div:nth-child(5){animation-delay:.2s}.fx-vivo .fx-k>div:nth-child(6){animation-delay:.25s}
+  .fx-vivo .fx-br .t i{animation:fx-bar .8s cubic-bezier(.2,.7,.2,1) both;transform-origin:left}
+  @keyframes fx-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes fx-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}}
+.fxbar .fx-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:thin;max-width:100%}
+.fxbar .fx-tabs button{flex:none!important;white-space:nowrap!important;overflow:visible!important}
+.fxbar .fx-mod{display:inline-flex!important;flex-wrap:nowrap!important}
+.fxbar .fx-mod button{flex:none!important;white-space:nowrap!important;padding:0 12px}
+
+/* =====================================================================
+   v311 · PADRÃO ÚNICO DE NÃO CONFORMIDADE — mais firme e profissional
+   (vale para ruas, retorno, cargas, aéreo, SAC, ADEGA, validade, auditores e gestão)
+   ===================================================================== */
+.pd.nc-std{counter-reset:ncs;position:relative;padding-top:6mm!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pd.nc-std::before{content:"NOTIFICAÇÃO DE NÃO CONFORMIDADE";display:flex;align-items:center;justify-content:space-between;margin:-6mm 0 4mm;padding:7px 12px;background:linear-gradient(90deg,#7F1D1D 0%,#B91C1C 60%,#DC2626 100%);color:#fff;font:900 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.18em;border-radius:0 0 6px 6px}
+.pd.nc-std .pd-h{border-bottom:3px solid #0B1B33!important;padding-bottom:10px!important;position:relative}
+.pd.nc-std .pd-h::after{content:"";position:absolute;left:0;bottom:-3px;width:90px;height:3px;background:#DC2626}
+.pd.nc-std .pd-h h1{color:#0B1B33!important;font-size:19px!important;font-weight:900!important;letter-spacing:-.01em;text-transform:uppercase}
+.pd.nc-std .pd-h p{color:#7F1D1D!important;font-weight:700!important}
+.pd.nc-std h2{counter-increment:ncs;color:#0B1B33!important;border-bottom:1.5px solid #0B1B33!important;font-size:11.5px!important;letter-spacing:.06em;text-transform:uppercase;padding-bottom:3px!important;margin-top:14px!important;display:flex;align-items:center;gap:8px}
+.pd.nc-std h2::before{content:counter(ncs);display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:4px;background:#0B1B33;color:#fff;font-size:10px;font-weight:900;letter-spacing:0}
+.pd.nc-std table td.k{background:#F1F5F9!important;color:#334155!important;font-weight:700!important;width:34%;text-transform:none}
+.pd.nc-std table td{border-color:#CBD5E1!important}
+.pd.nc-std .tot{border:2px solid #B91C1C!important;background:#FEF2F2!important;border-radius:6px!important;padding:10px 12px!important}
+.pd.nc-std .tot span{color:#7F1D1D!important;font-weight:800;text-transform:uppercase;font-size:10.5px;letter-spacing:.06em}
+.pd.nc-std .tot span small{text-transform:none;letter-spacing:0;font-weight:600}
+.pd.nc-std .tot b{color:#B91C1C!important;font-size:22px!important;font-weight:900}
+.pd.nc-std .termo{border:0!important;border-left:5px solid #B91C1C!important;background:#FEF2F2!important;border-radius:0 6px 6px 0!important;padding:8px 12px 9px!important}
+.pd.nc-std .termo h2{border:0!important;color:#7F1D1D!important;margin-top:2px!important}
+.pd.nc-std .termo h2::before{background:#B91C1C}
+.pd.nc-std .decl{border:1.5px solid #0B1B33;border-radius:6px;padding:9px 12px!important;font-weight:700;color:#0B1B33;background:#F8FAFC;margin-top:14px!important}
+.pd.nc-std .decl::after{content:" A reincidência sujeita o colaborador às medidas previstas no regulamento interno da empresa e na legislação trabalhista.";font-weight:600;color:#7F1D1D}
+.pd.nc-std .sg{margin-top:34px!important}
+.pd.nc-std .sg>div{border-top:1.5px solid #0B1B33!important;padding-top:6px}
+.pd.nc-std::after{content:"Documento de controle interno · Santa Therezinha Atacadista · emitido pelo app Auditoria STA — a assinatura confirma a ciência, não a concordância.";display:block;margin-top:10px;padding-top:6px;border-top:1px dashed #CBD5E1;font:600 8.5px/1.4 Arial,Helvetica,sans-serif;color:#64748B;text-align:center}
+/* NCs de gestão (encarregados) recebem a mesma faixa */
+.nc-std.nce-d{position:relative;padding-top:9mm!important}
+.nc-std.nce-d::before{content:"NOTIFICAÇÃO DE NÃO CONFORMIDADE · GESTÃO";position:absolute;left:0;right:0;top:0;padding:7px 12px;background:linear-gradient(90deg,#7F1D1D 0%,#B91C1C 60%,#DC2626 100%);color:#fff;font:900 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.16em;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.nc-std.nce-d h1{text-transform:uppercase;letter-spacing:-.01em}

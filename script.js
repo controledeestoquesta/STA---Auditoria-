@@ -762,10 +762,15 @@ function cardUsuario(u,idx){const ativo=Object.values(u.perms).some(s=>s==="Ativ
     '<div><label>Senha</label><div class="pw"><input class="in" data-f="sen" type="password" value="'+esc(u.senha)+'" autocomplete="off"><button type="button" data-f="ver" aria-label="Mostrar senha">ver</button></div></div></div>'+
     '<div class="sws">'+perms.map(p=>swHTML(p,u.perms[p]==="Ativo",u.perms[p])).join("")+'</div>'+
     '<div class="au-b"><button type="button" class="btn" data-f="tudo">'+(ativo?'Bloquear tudo':'Liberar acessos')+'</button><button type="button" class="save" data-f="salvar" style="min-height:48px;font-size:1.15rem;margin:0" disabled>Salvar</button></div></div>';}
+async function admLiberarTudo(){if(!confirm("Liberar TODAS as permissões (menos Administração) para TODOS os "+(ADM.lista||[]).length+" usuários?\n\nDepois você bloqueia manualmente o que cada um não deve ver."))return;
+  const b=$("adm-libtudo");if(b){b.disabled=true;b.textContent="Liberando…";}
+  try{const j=await admPost({acao:"admin_liberar_tudo"});toast("Acessos liberados: "+(j.criadas||0)+" novos e "+(j.ativadas||0)+" reativados em "+(j.usuarios||0)+" usuários.");ADM.lista=null;await carregarAdmin();}
+  catch(e){toast(/desconhecida/i.test(e.message)?"Publique o Apps Script versão 122 para liberar tudo.":e.message);if(b){b.disabled=false;b.textContent="Liberar tudo";}}}
 function renderAdmin(){const box=$("adm");if(!ADM.lista){box.innerHTML='<div class="empty">'+esc(ADM.msg||"Não foi possível carregar.")+'<br><button type="button" class="btn" id="adm-rt" style="margin-top:10px">Tentar de novo</button></div>';$("adm-rt").onclick=carregarAdmin;return;}
   const f=norm(ADM.filtro||"");const L=ADM.lista.map((u,i)=>[u,i]).filter(([u])=>!f||u.matricula.includes(f)||norm(u.nome||(cIdx.has(u.matricula)?C.nome[cIdx.get(u.matricula)]:"")).includes(f));
   let h='<button type="button" class="save" id="adm-fech" style="margin:0 0 12px">Fechamento das auditorias (KPIs e gráficos)</button>'+(ADM.msg?'<p class="err" style="margin:0 0 10px">'+esc(ADM.msg)+'</p>':'')+
     '<div class="adm-top"><input class="in" id="adm-q" type="search" placeholder="Buscar matrícula ou nome" value="'+esc(ADM.filtro)+'"><button type="button" class="btn" id="adm-novo">+ Novo</button></div>'+
+    '<div class="block adm-lib"><div><b>Liberar todos os acessos para todos</b><span>Ativa todas as permissões (menos Administração) para as '+ADM.lista.length+' matrículas. Depois bloqueie manualmente o que cada um não deve ver.</span></div><button type="button" class="btn" id="adm-libtudo">Liberar tudo</button></div>'+
     '<p class="note" style="margin:-4px 0 10px">'+ADM.lista.length+' usuário'+(ADM.lista.length!==1?'s':'')+'. As alterações são gravadas na aba <b>Permissionamento</b>. Bloquear mantém a linha na planilha com Status = Bloqueado.</p>';
   if(ADM.novo)h+='<div class="block au dirty" id="adm-new"><div class="au-h"><b>Novo usuário</b></div><div class="field" style="margin:0 0 8px"><label>Colaborador</label><div id="an-pick"></div></div>'+
     '<div class="au-f"><div><label>Login (matrícula)</label><input class="in" id="an-mat" inputmode="numeric"></div><div><label>Senha</label><input class="in" id="an-sen" autocomplete="off"></div></div>'+
@@ -775,7 +780,7 @@ function renderAdmin(){const box=$("adm");if(!ADM.lista){box.innerHTML='<div cla
   box.innerHTML=h;psenPinta();
   $("adm-fech").onclick=()=>go("fechamento");
   $("adm-q").oninput=e=>{ADM.filtro=e.target.value;const pos=e.target.selectionStart;renderAdmin();const q=$("adm-q");q.focus();try{q.setSelectionRange(pos,pos);}catch(x){}};
-  $("adm-novo").onclick=()=>{ADM.novo=true;renderAdmin();$("an-mat").focus();};
+  {const lb=$("adm-libtudo");if(lb)lb.onclick=admLiberarTudo;}$("adm-novo").onclick=()=>{ADM.novo=true;renderAdmin();$("an-mat").focus();};
   if(ADM.novo){const nb=$("adm-new");const pk=picker($("an-pick"),{ph:"Buscar no quadro (opcional)",search:searchColab,describe:descColab,onPick:k=>{if(k!=null){$("an-mat").value=C.mat[k];const s="aud"+C.mat[k].slice(-4);if(!$("an-sen").value)$("an-sen").value=s;}}});
     nb.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");b.querySelector("small").textContent=b.getAttribute("aria-pressed")==="true"?"liberado":"sem acesso";});
     $("an-x").onclick=()=>{ADM.novo=false;renderAdmin();};
@@ -1007,20 +1012,34 @@ const FX_TAB={ruas:"Ruas",retorno:"Retorno",rotina:"Retorno × Rotina",cargas:"C
 function fxRelatorio(){return FECH.tipo==="box"?fxBox():FECH.tipo==="chep"?fxChep():FECH.tipo==="val"?fxVal():FECH.tipo==="sol"?fxSol():FECH.tipo==="spk"?fxSaldo():FECH.tipo==="adega"?fxAdega():FECH.tipo==="procura"?fxProcura():FECH.tipo==="mapa"?fxMapaRuas():FECH.tipo==="qual"?fxQual():FECH.tipo==="sac"?fxSac():FECH.tipo==="prev"?fxPrev():FECH.tipo==="setores"?fxSetores():FECH.tipo==="aero"?fxAero():FECH.tipo==="retorno"?fxRet():FECH.tipo==="cargas"?fxCar():FECH.tipo==="rotina"?fxRot():fxRuas();}
 var FX_SET_MATS=["10003993"];/* Fábio Nyckolas: fechamento dos setores */
 function fxPode(k){if(k==="setores"&&FX_SET_MATS.includes(meuMat()))return true;if(k==="setores"||k==="qual")return ehAdm();if(temPerm("aud_fch"))return true;return k==="mapa"?(podeVer("ruas")||podeVer("aero")):podeVer(k);}
-function renderFech(){const box=$("fech");if(!box)return;if(FECH.tipo==="rotina"||!fxPode(FECH.tipo))FECH.tipo=["ruas","retorno","cargas","aero","procura","spk","sol","val","chep","prev","sac","adega","setores"].find(fxPode)||"ruas";
+/* v311: modelos do fechamento (a linha atual continua como "Clássico") */
+const FX_MODELOS=[["exec","Executivo"],["painel","Painel"],["classico","Clássico"]];
+function fxModelo(){if(!FECH.modelo){try{FECH.modelo=localStorage.getItem("audcd_fxm")||"exec";}catch(e){FECH.modelo="exec";}}if(!FX_MODELOS.some(m=>m[0]===FECH.modelo))FECH.modelo="exec";return FECH.modelo;}
+function fxInterage(){const rel=$("fx-rel");if(!rel)return;
+  /* números dos indicadores sobem até o valor */
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)rel.querySelectorAll(".fx-k b").forEach(b=>{if(b.children.length)return;const t=b.textContent,m=t.match(/^(\D*?)(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:,\d+)?)(\D*)$/);if(!m)return;
+    const alvo=parseFloat(m[2].replace(/\./g,"").replace(",",".")),dec=(m[2].split(",")[1]||"").length;if(!isFinite(alvo)||alvo===0)return;const t0=performance.now(),D=700;
+    const fmt=v=>m[1]+v.toLocaleString("pt-BR",{minimumFractionDigits:dec,maximumFractionDigits:dec})+m[3];
+    const passo=now=>{const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);b.textContent=fmt(alvo*e);if(k<1)requestAnimationFrame(passo);else b.textContent=t;};requestAnimationFrame(passo);});
+  /* cartões recolhem ao tocar no título; barras destacam a linha escolhida */
+  rel.querySelectorAll(".fx-c>h3").forEach(h=>{h.tabIndex=0;h.setAttribute("role","button");const tg=()=>h.parentElement.classList.toggle("fx-min");h.onclick=tg;h.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tg();}};});
+  rel.querySelectorAll(".fx-bars").forEach(bs=>bs.querySelectorAll(".fx-br").forEach(r=>r.onclick=()=>{const on=!r.classList.contains("on");bs.querySelectorAll(".fx-br.on").forEach(x=>x.classList.remove("on"));r.classList.toggle("on",on);bs.classList.toggle("sel",on);}));}
+function renderFech(){const box=$("fech");if(!box)return;fxModelo();if(FECH.tipo==="rotina"||!fxPode(FECH.tipo))FECH.tipo=["ruas","retorno","cargas","aero","procura","spk","sol","val","chep","prev","sac","adega","setores"].find(fxPode)||"ruas";
   const bar='<div class="fxbar">'+fxMobNav()+'<div class="seg fx-tabs" role="group" aria-label="Tipo de auditoria">'+["ruas","mapa","retorno","cargas","box","aero","procura","spk","sol","val","chep","prev","sac","adega","setores","qual"].filter(fxPode).map(k=>'<button type="button" data-fx="'+k+'" aria-pressed="'+(FECH.tipo===k)+'">'+FX_TAB[k]+'</button>').join("")+'</div>'+
     '<label>De <input class="in" type="date" id="fx-de" value="'+FECH.de+'"></label><label>Até <input class="in" type="date" id="fx-ate" value="'+FECH.ate+'"></label>'+
+    '<div class="seg fx-mod" role="group" aria-label="Modelo do fechamento">'+FX_MODELOS.map(([k,l])=>'<button type="button" data-fxm="'+k+'" aria-pressed="'+(FECH.modelo===k)+'">'+l+'</button>').join("")+'</div>'+
     '<button type="button" class="btn" id="fx-upd">Atualizar</button><button type="button" class="btn" id="fx-foto">Baixar foto</button><button type="button" class="save" id="fx-pr" style="margin:0;min-height:44px;font-size:1.1rem;width:auto;padding:0 18px">Imprimir / PDF</button></div>'+
     '<p class="note" id="fx-info" style="margin:0 0 10px">'+esc(FECH.info||"")+'</p>';
   if(!FECH.dados){box.innerHTML=bar+'<div class="empty">'+(FECH.busy?"Carregando a planilha…":"Toque em Atualizar para carregar os dados da planilha.")+'</div>';bindFech();return;}
-  box.innerHTML=bar+'<div class="fxwrap"><div class="pd fx" id="fx-rel">'+fxRelatorio()+'</div></div>';bindFech();}
+  box.innerHTML=bar+'<div class="fxwrap"><div class="pd fx fxm-'+FECH.modelo+' fx-vivo" id="fx-rel">'+fxRelatorio()+'</div></div>';bindFech();fxInterage();}
 function bindFech(){fxMobBind();document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{const L=fxLista();FECH.anim=L.indexOf(b.dataset.fx)>=L.indexOf(FECH.tipo)?"l":"r";FECH.tipo=b.dataset.fx;renderFech();});
   $("fx-de").onchange=e=>{FECH.de=e.target.value;if(FECH.ate&&FECH.ate<FECH.de)FECH.ate=FECH.de;renderFech();};
   $("fx-ate").onchange=e=>{FECH.ate=e.target.value;renderFech();};
+  document.querySelectorAll("[data-fxm]").forEach(b=>b.onclick=()=>{FECH.modelo=b.dataset.fxm;try{localStorage.setItem("audcd_fxm",FECH.modelo);}catch(e){}renderFech();});
   $("fx-upd").onclick=()=>carregarFech(true);const ff=$("fx-foto");if(ff)ff.onclick=()=>fxFoto(ff);
   const mg=$("fx-mg");if(mg)mg.onchange=e=>{FECH.margem=Math.max(0,parseInt(e.target.value,10)||0);renderFech();};
   $("fx-pr").onclick=()=>{if(!FECH.dados){toast("Carregue os dados primeiro.");return;}const tit=FX_TIT[FECH.tipo];
-    const wide=FECH.tipo==="val";openDoc({html:'<div class="pd fx">'+fxRelatorio()+'</div>',multi:false,land:!wide,wide,pag:true,name:"Fechamento_"+tit.replace(/\s+/g,"_")+"_"+FECH.de+"_a_"+FECH.ate+".pdf",title:"Fechamento – "+tit,
+    const wide=FECH.tipo==="val";openDoc({html:'<div class="pd fx fxm-'+fxModelo()+'">'+fxRelatorio()+'</div>',multi:false,land:!wide,wide,pag:true,name:"Fechamento_"+tit.replace(/\s+/g,"_")+"_"+FECH.de+"_a_"+FECH.ate+".pdf",title:"Fechamento – "+tit,
       short:"Fechamento – "+tit+" – "+fdISO(FECH.de)+" a "+fdISO(FECH.ate),text:"*FECHAMENTO – "+tit.toUpperCase()+"*\nPeríodo: "+fdISO(FECH.de)+" a "+fdISO(FECH.ate)});};}
 /* o que foi apagado na planilha Google sai também do aparelho (só lançamentos já enviados, com mais de 15 min) */
 function histReconciliar(j){if(!j||!j.ok)return 0;const ids={};
@@ -1928,7 +1947,10 @@ async function sendWA(btn){const D=CUR;if(!D)return;
   }catch(e){console.error("PDF",e);toast("Não foi possível gerar o PDF: "+((e&&e.message)||e)+". Tente novamente.");}
   finally{btn.disabled=false;btn.textContent=old;}
 }
-function openDoc(D){CUR=D;const p=$("print");p.classList.remove("prmode");
+/* v311: todas as não conformidades saem no mesmo padrão (faixa de notificação, seções numeradas, impacto, ciência e aviso de reincidência) */
+function ncStd(h){return String(h||"").replace(/<div class="pd">/g,'<div class="pd nc-std">').replace(/<div class="nce-d/g,'<div class="nc-std nce-d');}
+function openDoc(D){if(D&&/(^|[_\s–-])NC[_\s]|n[ãa]o conformidade/i.test((D.name||"")+" "+(D.title||""))){D.html=ncStd(D.html);if(D.pdfDocs)D.pdfDocs=D.pdfDocs.map(x=>Object.assign({},x,{html:ncStd(x.html)}));}
+  CUR=D;const p=$("print");p.classList.remove("prmode");
   p.innerHTML='<div class="pv-bar"><button type="button" id="pv-x">'+(D.closeLabel||"Fechar")+'</button><button type="button" class="main" id="pv-p">Imprimir</button><button type="button" id="pv-dl">Baixar PDF</button><button type="button" class="wa" id="pv-wa">Enviar PDF no WhatsApp</button></div>'+D.html;
   p.classList.toggle("land",!!D.land);p.classList.toggle("wide",!!D.wide);p.hidden=false;p.scrollTop=0;
   const pd=p.querySelector(".pd");
@@ -4845,14 +4867,49 @@ async function ocoExcel(){try{if(!window.XLSX)await loadScript(XLSX_URL_LOCAL())
  ".ocs-nb{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:.68rem;font-weight:800;text-align:center;margin-left:6px;padding:0 4px}";
  document.head.appendChild(s);})();
 
-/* v310: visual vidro ligado por padrão + interação das superfícies — luz que segue o cursor, inclinação leve nos cartões de atividade e ondulação ao tocar */
-(function(){const R=document.documentElement,SEL=".hm-tile,.ce-kpi,.cv-k,.hm-card,.ocs-fs,.ocs-mini",RIP=".save,.btn,.hm-tile,.mot button,.seg button";
-  if(!R.getAttribute("data-vis")){let v="vidro";try{if(localStorage.getItem("audcd_vis310"))v=localStorage.getItem("audcd_vis")||"vidro";}catch(e){}R.setAttribute("data-vis",v);}
-  const vid=()=>R.getAttribute("data-vis")==="vidro",calmo=matchMedia("(prefers-reduced-motion: reduce)");
-  document.addEventListener("pointermove",e=>{if(!vid()||e.pointerType==="touch")return;const t=e.target.closest&&e.target.closest(SEL);if(!t)return;const r=t.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;t.style.setProperty("--mx",x+"px");t.style.setProperty("--my",y+"px");
-    if(!calmo.matches&&t.classList.contains("hm-tile")&&R.classList.contains("desk")){t.style.transform="perspective(800px) rotateX("+((y/r.height-.5)*-7).toFixed(2)+"deg) rotateY("+((x/r.width-.5)*9).toFixed(2)+"deg) translateY(-4px)";}},{passive:true});
-  document.addEventListener("pointerout",e=>{const t=e.target.closest&&e.target.closest(".hm-tile");if(t&&!t.contains(e.relatedTarget))t.style.transform="";},{passive:true});
-  document.addEventListener("pointerdown",e=>{if(!vid()||calmo.matches)return;const t=e.target.closest&&e.target.closest(RIP);if(!t||t.disabled||t.closest("#print,.gx,.pd"))return;const r=t.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,s=document.createElement("span");s.className="vx-rp";s.style.width=s.style.height=d+"px";s.style.left=(e.clientX-r.left-d/2)+"px";s.style.top=(e.clientY-r.top-d/2)+"px";t.appendChild(s);setTimeout(()=>s.remove(),650);},{passive:true});
+/* v311: visual vidro ligado por padrão (sem efeitos de cursor, para não pesar) */
+(function(){const R=document.documentElement;if(!R.getAttribute("data-vis")){let v="vidro";try{if(localStorage.getItem("audcd_vis310"))v=localStorage.getItem("audcd_vis")||"vidro";}catch(e){}R.setAttribute("data-vis",v);}})();
+/* v311: câmera dentro do portal — a foto é tirada no ato da auditoria, sem depender do app de câmera do celular
+   (em alguns aparelhos o app de câmera fecha o navegador e a foto se perde). Vale para todo campo "Tirar foto". */
+(function(){
+  const temCam=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&window.isSecureContext!==false;
+  let st=null,alvo=null,face="environment",box=null;
+  function parar(){try{st&&st.getTracks().forEach(t=>t.stop());}catch(e){}st=null;}
+  function fechar(){parar();if(box){box.remove();box=null;}document.documentElement.classList.remove("cam-on");}
+  function nativo(inp){fechar();inp._nat=1;try{inp.click();}finally{setTimeout(()=>{inp._nat=0;},800);}}
+  async function ligar(){parar();const v=box.querySelector("video");
+    const tenta=async c=>{st=await navigator.mediaDevices.getUserMedia({audio:false,video:c});};
+    try{await tenta({facingMode:{ideal:face},width:{ideal:1920},height:{ideal:1080}});}
+    catch(e){try{await tenta({facingMode:face});}catch(e2){throw e2;}}
+    v.srcObject=st;await v.play().catch(()=>{});
+    const tr=st.getVideoTracks()[0],cap=tr&&tr.getCapabilities?tr.getCapabilities():{};box.querySelector("[data-cz=luz]").hidden=!cap.torch;}
+  function entregar(blob){const inp=alvo;if(!inp||!blob)return;const f=new File([blob],"foto_"+new Date().toISOString().replace(/\D/g,"").slice(0,14)+".jpg",{type:"image/jpeg",lastModified:Date.now()});
+    try{const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;}catch(e){inp._camFile=f;}
+    fechar();inp.dispatchEvent(new Event("change",{bubbles:true}));
+    if(inp._camFile){/* navegadores sem DataTransfer: quem lê e.target.files recebe pelo getter */}}
+  function abrir(inp){alvo=inp;box=document.createElement("div");box.className="cam-ov";box.setAttribute("role","dialog");box.setAttribute("aria-label","Câmera");
+    box.innerHTML='<video playsinline muted autoplay></video><canvas hidden></canvas><img class="cam-prev" alt="" hidden>'+
+      '<div class="cam-top"><button type="button" data-cz="x" aria-label="Fechar">✕</button><span>Foto da auditoria</span><button type="button" data-cz="luz" aria-label="Lanterna" hidden>⚡</button></div>'+
+      '<p class="cam-msg" hidden></p>'+
+      '<div class="cam-bar"><button type="button" class="cam-s" data-cz="nat">Câmera do<br>celular</button><button type="button" class="cam-sh" data-cz="foto" aria-label="Tirar foto"><i></i></button><button type="button" class="cam-s" data-cz="vira" aria-label="Trocar câmera">⟲<br>Trocar</button></div>'+
+      '<div class="cam-bar cam-ok" hidden><button type="button" class="cam-s" data-cz="outra">Tirar outra</button><button type="button" class="cam-use" data-cz="usar">Usar esta foto ✓</button></div>';
+    document.body.appendChild(box);document.documentElement.classList.add("cam-on");
+    let blob=null,luz=false;const msg=t=>{const m=box.querySelector(".cam-msg");m.textContent=t;m.hidden=!t;};
+    box.addEventListener("click",async e=>{const b=e.target.closest("[data-cz]");if(!b)return;const a=b.dataset.cz;
+      if(a==="x")return fechar();
+      if(a==="nat")return nativo(inp);
+      if(a==="vira"){face=face==="environment"?"user":"environment";try{await ligar();}catch(er){msg("Não foi possível trocar a câmera.");}return;}
+      if(a==="luz"){try{luz=!luz;await st.getVideoTracks()[0].applyConstraints({advanced:[{torch:luz}]});b.classList.toggle("on",luz);}catch(er){}return;}
+      if(a==="foto"){const v=box.querySelector("video");if(!v.videoWidth)return;const c=box.querySelector("canvas"),M=1920,k=Math.min(1,M/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+        blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.86));const im=box.querySelector(".cam-prev");im.src=URL.createObjectURL(blob);im.hidden=false;v.pause();
+        box.querySelectorAll(".cam-bar")[0].hidden=true;box.querySelector(".cam-ok").hidden=false;if(navigator.vibrate)navigator.vibrate(30);return;}
+      if(a==="outra"){blob=null;box.querySelector(".cam-prev").hidden=true;box.querySelector("video").play().catch(()=>{});box.querySelectorAll(".cam-bar")[0].hidden=false;box.querySelector(".cam-ok").hidden=true;return;}
+      if(a==="usar")return entregar(blob);});
+    ligar().catch(er=>{/* sem permissão ou sem câmera: usa a câmera do celular */msg(/NotAllowed|Permission/i.test(er&&er.name||er)?"Permita o uso da câmera para o portal nas configurações do navegador. Abrindo a câmera do celular…":"Câmera indisponível. Abrindo a câmera do celular…");setTimeout(()=>nativo(inp),1400);});}
+  document.addEventListener("click",e=>{if(!temCam())return;const lb=e.target.closest&&e.target.closest("label"),inp=e.target.matches&&e.target.matches('input[type=file][capture]')?e.target:lb&&lb.querySelector('input[type=file][capture]');
+    if(!inp||inp._nat||inp.disabled)return;if(lb&&!lb.contains(inp))return;e.preventDefault();e.stopPropagation();abrir(inp);},true);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&box)fechar();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&box)parar();else if(box&&!st&&!box.querySelector(".cam-prev:not([hidden])"))ligar().catch(()=>{});});
 })();
 // ===== Alertas: contagens aguardando resposta e vales pendentes =====
 const AL={vis:new Set(),abrindo:false};
@@ -5376,7 +5433,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","ocsa"]],["Solicitação Operacional",["lib","vales","cvl","mis","chres","coz"]],["Controle de Estoque",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Estoque",["metas","desemp","feedback","ncaud","ncenc","ocio","cha","com","fechamento","registros"]],["Recebimento",["rcha"]],["Separação",["sep"]],["Prevenção de Perdas",["pp","cozv","ncava"]],["Sistema",["rot","bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v310 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v311 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -5473,7 +5530,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v310</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v311</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -5595,10 +5652,15 @@ html.desk .lg-foot{color:var(--muted);max-width:420px}
 `;document.head.appendChild(s);})();
 
 // ===== Visual: modo noturno, menu lateral oculto, login novo e novidades =====
-const NOV_ID="2027-01-01a";
+const NOV_ID="2027-01-01c";
 const NOVIDADES=[
+  ["Fluxo do CD","No Início, o fluxo logístico (recebimento → armazenagem → separação → conferência → expedição) com os lançamentos de hoje; toque numa etapa para abrir."],
+  ["Fechamento","Novos modelos Executivo e Painel (o Clássico continua), números animados, cartões que recolhem, barras que destacam a linha tocada e o mesmo modelo no PDF."],
+  ["Não conformidades","Todas as NCs no mesmo padrão: faixa de notificação, seções numeradas, impacto financeiro em destaque, ciência e aviso de reincidência."],
+  ["Celular estilo iPhone","Fonte do sistema, barra de abas translúcida, listas agrupadas e janelas que sobem de baixo."],
   ["Visual Vidro","Portal todo em vidro fosco sobre uma aurora azul e branca: cartões translúcidos, barra lateral e barra do celular de vidro, títulos em degradê e modo escuro renovado."],
-  ["Seleção interativa","Cartões de atividade com luz que segue o cursor e leve inclinação 3D, ondulação ao tocar, e escolhas (motivos, abas, filtros) com destaque animado e ✓."],
+  ["Câmera no portal","Ao tocar em Tirar foto, a câmera abre dentro do portal, no ato da auditoria: tire, confira e use a foto, sem depender do app de câmera nem da galeria."],
+  ["Seleção","Escolhas de motivos, abas e filtros com destaque em degradê e ✓."],
   ["Painéis com cores novas","Indicadores com números em degradê por tipo (azul, verde, vermelho, âmbar, violeta e ciano) e faixas coloridas nos resumos."],
   ["Voltar ao clássico","Quem preferir o visual anterior pode trocar no botão de estilo da barra lateral (🎨 Vidro → Cartão claro, Azul Therezinha ou Grafite)."],
   ["Ocorrências SAC / ADEGA","Painel novo em Solicitações internas: cada contagem respondida vira ocorrência, com funil das etapas, filmagens do BOX, decisão da gestão, veredicto e tipo de tratativa."],
@@ -5686,7 +5748,7 @@ function novMostrar(force){if(!LOGIN)return;if(!force&&store.get("audcd_nov","")
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)location.reload();});setInterval(()=>{if(Date.now()-ultMexe>120000&&!digitando())location.reload();},15000);});
     const chk=()=>{navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});verSite();};
     /* v292: confere a versão publicada direto no servidor; se o aparelho ficou preso numa versão velha, limpa a cópia e recarrega */
-    const APPV=("app v310").slice(5);
+    const APPV=("app v311").slice(5);
     window.forcarAtualizacao=async function(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>/^sta-v/.test(k)).map(k=>caches.delete(k)));}catch(e){}location.replace(location.pathname+"?u="+Date.now());};
     async function verSite(){try{const t=await (await fetch("sw.js?c="+Date.now(),{cache:"no-store"})).text(),m=t.match(/sta-v(\d+)/);if(!m||m[1]===APPV||+m[1]<+APPV)return;
       const k="audcd_forca_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
@@ -6421,18 +6483,17 @@ function hmCamiao(){const F=hmFesta(),ano=new Date().getFullYear()+1;let bau='<r
     txt='<text x="75" y="186" text-anchor="middle" font-size="13" font-weight="800" fill="#1E3A8A" font-family="Arial">STA</text><text x="75" y="204" text-anchor="middle" font-size="13" font-weight="900" fill="#B45309" font-family="Arial" letter-spacing="1">'+ano+'</text>';
     extra='<g class="hm-bri">'+[[22,138,1],[70,130,.8],[128,140,1.1]].map(([x,y,s],i)=>'<path d="M0-7L1.6-1.6L7 0L1.6 1.6L0 7L-1.6 1.6L-7 0L-1.6-1.6Z" fill="#F59E0B" transform="translate('+x+','+y+') scale('+s+')" style="animation-delay:'+(i*.5)+'s"/>').join("")+'</g>';}
   return '<g class="hm-cam'+(F?' hm-'+F:'')+'">'+bau+txt+extra+'<path d="M150 168h34l22 22v22h-56z" fill="#1D4ED8"/><rect x="160" y="174" width="24" height="16" rx="2" fill="#BFDBFE"/>'+(F==="natal"?'<path d="M161 168q11-14 22 0z" fill="#DC2626"/><rect x="159" y="166" width="26" height="4" rx="2" fill="#fff"/><circle cx="183" cy="160" r="3" fill="#fff"/>':'')+'<circle cx="30" cy="214" r="11" fill="#0F172A"/><circle cx="120" cy="214" r="11" fill="#0F172A"/><circle cx="185" cy="214" r="11" fill="#0F172A"/></g>';}
-function hmCena(){/* ilustração animada do CD: porta-paletes, empilhadeira e caminhão */
-  const rack=(x)=>{let s='<g transform="translate('+x+',0)"><rect x="0" y="60" width="6" height="160" fill="#1E3A8A"/><rect x="114" y="60" width="6" height="160" fill="#1E3A8A"/>';
-    [100,150,200].forEach(y=>{s+='<rect x="0" y="'+y+'" width="120" height="5" fill="#F59E0B"/>';});
-    [[8,72],[44,76],[80,70],[8,122],[44,126],[80,120],[8,172],[44,176],[80,170]].forEach(([bx,by],i)=>{s+='<rect class="hm-cx" style="animation-delay:'+(i*.35)+'s" x="'+bx+'" y="'+by+'" width="32" height="'+(100+Math.floor((by-70)/50)*50-by)+'" rx="2" fill="'+["#D6A35C","#C0894A","#E2B878"][i%3]+'"/>';});
-    return s+'</g>';};
-  return '<svg class="hm-scene" viewBox="0 0 900 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'+
-    '<g class="hm-par1" opacity=".35">'+[0,140,280,420,560,700].map(x=>'<g transform="translate('+(x+60)+',30) scale(.8)">'+rack(0).replace(/#1E3A8A/g,"#93C5FD").replace(/#F59E0B/g,"#BFDBFE")+'</g>').join("")+'</g>'+
-    '<g class="hm-par2">'+rack(430)+rack(570)+rack(710)+'</g>'+
-    '<rect x="0" y="220" width="900" height="40" fill="#0B2A5B"/><g class="hm-faixa">'+Array.from({length:30},(_,i)=>'<rect x="'+(i*60)+'" y="236" width="30" height="4" fill="#FCD34D"/>').join("")+'</g>'+
-    '<g class="hm-emp"><rect x="0" y="176" width="58" height="34" rx="4" fill="#F59E0B"/><rect x="10" y="150" width="30" height="30" rx="3" fill="none" stroke="#0F172A" stroke-width="4"/><rect x="58" y="120" width="6" height="92" fill="#334155"/><rect x="64" y="188" width="34" height="5" fill="#334155"/><rect class="hm-carga" x="66" y="160" width="30" height="28" rx="2" fill="#D6A35C"/><circle cx="14" cy="214" r="9" fill="#0F172A"/><circle cx="46" cy="214" r="9" fill="#0F172A"/></g>'+
-    hmCamiao()+
-    '</svg>';}
+function hmCena(){/* v311: fluxo logístico do CD — recebimento → armazenagem → separação → conferência → expedição (toque numa etapa para abrir) */
+  const t0=new Date();t0.setHours(0,0,0,0);let A=[];try{A=allRecs().filter(r=>(r.ts||0)>=t0.getTime());}catch(e){}
+  const n=ab=>A.filter(r=>ab.includes(r._aba)).length;
+  const E=[["Recebimento","Entrada e devoluções",["rcha","dev","lib"],["dev","devolucao"],'<path d="M3 7h13v10H3zM16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',"#38BDF8"],
+    ["Armazenagem","Ruas, aéreo e validade",["ruas","cnt","aero","vla"],["ruas","contagem","aereo","validade"],'<path d="M4 20V6l8-3 8 3v14"/><path d="M8 20v-6h8v6M8 10h8"/>',"#60A5FA"],
+    ["Separação","Picking e sobras/faltas",["sep","spk","retorno"],["retorno","spk","picking"],'<path d="M5 4h14v6H5zM5 14h6v6H5zM14 14h5v6h-5"/>',"#818CF8"],
+    ["Conferência","Cargas, BOX e SAC",["cargas","box","sac"],["cargas","box","sac"],'<path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/>',"#22D3EE"],
+    ["Expedição","Saída para as lojas",["cargas","ocsa","chep"],["chep"],'<path d="M2 16V7h11v9M13 10h4l4 3v3h-8"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',"#34D399"]];
+  return '<div class="hm-scene hm-flow" role="group" aria-label="Fluxo do CD"><svg class="hf-line" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path id="hf-p" d="M40 20 H960"/><circle r="5" class="hf-dot"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#hf-p"/></animateMotion></circle><circle r="5" class="hf-dot"><animateMotion dur="6s" begin="2s" repeatCount="indefinite"><mpath href="#hf-p"/></animateMotion></circle><circle r="5" class="hf-dot"><animateMotion dur="6s" begin="4s" repeatCount="indefinite"><mpath href="#hf-p"/></animateMotion></circle></svg>'+
+    E.map(([t,s,vs,abas,ic,c],i)=>{const v=vs.find(x=>{try{return podeVer(x);}catch(e){return false;}})||"",q=n(abas);
+      return '<button type="button" class="hf-st" style="--c:'+c+';--i:'+i+'"'+(v?' data-hgo="'+v+'"':' disabled')+' title="'+esc(t+" · "+s)+'"><span class="hf-ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>'+(q?'<em>'+q+'</em>':'')+'</span><b>'+t+'</b><small>'+s+'</small></button>';}).join("")+'</div>';}
 function hmHoje(){const t0=new Date();t0.setHours(0,0,0,0);const T=t0.getTime(),A=allRecs().filter(r=>(r.ts||0)>=T),M=A.filter(r=>String(r.Matricula_Auditor)===String(auditor));
   const pend=[...HIST.values()].filter(r=>r._sheet!==SHEET_URL&&String(r.Matricula_Auditor||auditor)===String(auditor)).length+vlcFilaLer().filter(x=>x.auditor===auditor).length;
   let ruas=0;try{const ag=cntAgrega(A.filter(r=>r._aba==="contagem"),()=>"d").d;ruas=ag?ag.nRuas:0;}catch(e){}
