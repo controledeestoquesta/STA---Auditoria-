@@ -5433,7 +5433,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","ocsa"]],["Solicitação Operacional",["lib","vales","cvl","mis","chres","coz"]],["Controle de Estoque",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Estoque",["metas","desemp","feedback","ncaud","ncenc","ocio","cha","com","fechamento","registros"]],["Recebimento",["rcha"]],["Separação",["sep"]],["Prevenção de Perdas",["pp","cozv","ncava"]],["Sistema",["rot","bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v313 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v314 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -5530,7 +5530,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v313</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v314</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -5748,7 +5748,7 @@ function novMostrar(force){if(!LOGIN)return;if(!force&&store.get("audcd_nov","")
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)location.reload();});setInterval(()=>{if(Date.now()-ultMexe>120000&&!digitando())location.reload();},15000);});
     const chk=()=>{navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});verSite();};
     /* v292: confere a versão publicada direto no servidor; se o aparelho ficou preso numa versão velha, limpa a cópia e recarrega */
-    const APPV=("app v313").slice(5);
+    const APPV=("app v314").slice(5);
     window.forcarAtualizacao=async function(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>/^sta-v/.test(k)).map(k=>caches.delete(k)));}catch(e){}location.replace(location.pathname+"?u="+Date.now());};
     async function verSite(){try{const t=await (await fetch("sw.js?c="+Date.now(),{cache:"no-store"})).text(),m=t.match(/sta-v(\d+)/);if(!m||m[1]===APPV||+m[1]<+APPV)return;
       const k="audcd_forca_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
@@ -6483,7 +6483,7 @@ function hmCamiao(){const F=hmFesta(),ano=new Date().getFullYear()+1;let bau='<r
     txt='<text x="75" y="186" text-anchor="middle" font-size="13" font-weight="800" fill="#1E3A8A" font-family="Arial">STA</text><text x="75" y="204" text-anchor="middle" font-size="13" font-weight="900" fill="#B45309" font-family="Arial" letter-spacing="1">'+ano+'</text>';
     extra='<g class="hm-bri">'+[[22,138,1],[70,130,.8],[128,140,1.1]].map(([x,y,s],i)=>'<path d="M0-7L1.6-1.6L7 0L1.6 1.6L0 7L-1.6 1.6L-7 0L-1.6-1.6Z" fill="#F59E0B" transform="translate('+x+','+y+') scale('+s+')" style="animation-delay:'+(i*.5)+'s"/>').join("")+'</g>';}
   return '<g class="hm-cam'+(F?' hm-'+F:'')+'">'+bau+txt+extra+'<path d="M150 168h34l22 22v22h-56z" fill="#1D4ED8"/><rect x="160" y="174" width="24" height="16" rx="2" fill="#BFDBFE"/>'+(F==="natal"?'<path d="M161 168q11-14 22 0z" fill="#DC2626"/><rect x="159" y="166" width="26" height="4" rx="2" fill="#fff"/><circle cx="183" cy="160" r="3" fill="#fff"/>':'')+'<circle cx="30" cy="214" r="11" fill="#0F172A"/><circle cx="120" cy="214" r="11" fill="#0F172A"/><circle cx="185" cy="214" r="11" fill="#0F172A"/></g>';}
-function hmCena(){/* v313: cena logística só visual — porta-paletes, esteira com leitor e doca (sem interação) */
+function hmCena(){/* v314: cena logística — porta-paletes, esteira com leitor e doca; as caixas são interativas (hmLogBind), sem navegar */
   const cx=(x,y,w,h,k)=>'<g class="hl-cx'+(k||"")+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="1.5"/><path d="M'+(x+w/2)+' '+y+'v'+h*.45+'"/></g>';
   const pal=(x,y,w)=>'<rect class="hl-pal" x="'+x+'" y="'+y+'" width="'+w+'" height="4" rx="1"/>';
   let r='';const lv=[{y:52,b:56},{y:96,b:100},{y:140,b:144}];
@@ -6492,14 +6492,26 @@ function hmCena(){/* v313: cena logística só visual — porta-paletes, esteira
   let bm='';lv.forEach(l=>bm+='<rect class="hl-bm" x="20" y="'+l.b+'" width="282" height="5" rx="1"/>');
   let up='';[20,112,204,296].forEach(x=>up+='<rect class="hl-up" x="'+x+'" y="14" width="6" height="140" rx="1"/>');
   let rol='';for(let x=338;x<=604;x+=14)rol+='<circle class="hl-rl" cx="'+x+'" cy="134" r="3"/>';
-  const mv=(d)=>'<g class="hl-mv" style="animation-delay:'+d+'s"><rect class="hl-cxm" x="334" y="108" width="30" height="22" rx="2"/><path class="hl-tp" d="M349 108v22"/><rect class="hl-et" x="338" y="114" width="9" height="6" rx="1"/></g>';
-  return '<div class="hm-log" aria-hidden="true"><svg viewBox="0 0 660 160" preserveAspectRatio="xMaxYMax meet">'+
+  return '<div class="hm-log"><svg viewBox="0 0 660 160" preserveAspectRatio="xMaxYMax meet" aria-label="Cena do CD">'+
     '<rect class="hl-chao" x="0" y="154" width="660" height="6"/>'+up+r+bm+
     '<g class="hl-doca"><rect class="hl-df" x="584" y="34" width="70" height="120" rx="3"/><g class="hl-pt">'+[0,1,2,3,4].map(i=>'<rect x="590" y="'+(40+i*9)+'" width="58" height="6" rx="1"/>').join("")+'</g><text x="619" y="28" text-anchor="middle">DOCA 03</text><circle class="hl-lz" cx="646" cy="28" r="3.5"/></g>'+
-    '<rect class="hl-es" x="330" y="130" width="282" height="9" rx="4.5"/>'+rol+'<path class="hl-pe" d="M346 139v15M600 139v15M472 139v15"/>'+
-    mv(0)+mv(3)+mv(6)+
+    '<text class="hl-msg" x="470" y="66" text-anchor="middle"></text><rect class="hl-es" x="330" y="130" width="282" height="9" rx="4.5"/>'+rol+'<path class="hl-pe" d="M346 139v15M600 139v15M472 139v15"/>'+
     '<g class="hl-sc"><path class="hl-sf" d="M458 146V84h30v62"/><rect class="hl-sh" x="456" y="80" width="34" height="8" rx="2"/><path class="hl-bz" d="M462 92h22"/><rect class="hl-fx" x="462" y="92" width="22" height="38"/></g>'+
     '</svg></div>';}
+/* v314: cena interativa — toque numa caixa do porta-paletes e ela desce, passa no leitor da esteira e entra na doca */
+let HM_EXP=0;
+function hmLogBind(root){const sv=root.querySelector(".hm-log svg");if(!sv)return;const sc=sv.querySelector(".hl-sc"),dc=sv.querySelector(".hl-doca"),tx=sv.querySelector(".hl-msg"),NS="http://www.w3.org/2000/svg";
+  const msg=()=>{if(tx)tx.textContent=HM_EXP?"Expedidas agora: "+HM_EXP:"Toque numa caixa para expedir";};msg();
+  sv.querySelectorAll(".hl-cx").forEach(c=>{c.setAttribute("tabindex","0");c.setAttribute("role","button");c.setAttribute("aria-label","Expedir caixa");
+    const go=ev=>{ev.stopPropagation();if(c.classList.contains("hl-vazio"))return;const r=c.querySelector("rect"),x=+r.getAttribute("x"),y=+r.getAttribute("y");
+      c.classList.add("hl-vazio");
+      const g=document.createElementNS(NS,"g");g.setAttribute("class","hl-vai");g.innerHTML='<rect class="hl-cxm" width="30" height="22" rx="2"/><path class="hl-tp" d="M15 0v22"/><rect class="hl-et" x="4" y="6" width="9" height="6" rx="1"/>';
+      sv.insertBefore(g,sc);const T=(a,b,o,s)=>({transform:"translate("+a+"px,"+b+"px)"+(s?" scale("+s+")":""),opacity:1,offset:o});
+      const D=3400;let an;try{an=g.animate([T(x,y,0),T(x,y-10,.08),T(318,96,.32),T(334,108,.4),T(458,108,.62),T(470,108,.7),T(596,108,.9),{transform:"translate(610px,108px) scale(.6)",opacity:0,offset:1}],{duration:D,easing:"ease-in-out",fill:"forwards"});}catch(e){}
+      const fim=()=>{g.remove();HM_EXP++;msg();dc&&dc.classList.add("on");setTimeout(()=>dc&&dc.classList.remove("on"),700);setTimeout(()=>c.classList.remove("hl-vazio"),2500);};
+      setTimeout(()=>{sc&&sc.classList.add("on");setTimeout(()=>sc&&sc.classList.remove("on"),500);},D*.62);
+      if(an)an.onfinish=fim;else setTimeout(fim,D);};
+    c.addEventListener("click",go);c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(e);}});});}
 function hmHoje(){const t0=new Date();t0.setHours(0,0,0,0);const T=t0.getTime(),A=allRecs().filter(r=>(r.ts||0)>=T),M=A.filter(r=>String(r.Matricula_Auditor)===String(auditor));
   const pend=[...HIST.values()].filter(r=>r._sheet!==SHEET_URL&&String(r.Matricula_Auditor||auditor)===String(auditor)).length+vlcFilaLer().filter(x=>x.auditor===auditor).length;
   let ruas=0;try{const ag=cntAgrega(A.filter(r=>r._aba==="contagem"),()=>"d").d;ruas=ag?ag.nRuas:0;}catch(e){}
@@ -6572,13 +6584,13 @@ function paintInicio(){const box=$("home");if(!box)return;setTimeout(gsAviso,50)
   const tiles=HM_GR.map(([t,c,vs])=>{const ok=vs.filter(v=>podeVer(v)&&BAND[v]&&(()=>{const b=document.querySelector('nav button[data-v="'+v+'"]');return b&&!b.hidden;})());if(!ok.length)return "";
     return '<div class="hm-grp"><div class="hm-gt"><i style="background:'+c+'"></i>'+t+'</div><div class="hm-tiles">'+ok.map(v=>'<button type="button" class="hm-tile" data-hgo="'+v+'" style="--c:'+c+'"><span class="hm-ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+(APP_ICO[v]||APP_ICO.registros)+'</svg></span><b>'+esc(APP_NOME[v]||BAND[v][0])+'</b></button>').join("")+'</div></div>';}).join("");
   box.innerHTML='<section class="hm-hero"><div class="hm-sky"></div>'+hmCena()+
-      '<div class="hm-tx"><span class="hm-dt">'+dt.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})+'</span><h2>'+hmSaud()+(nome?', '+esc(nome.split(" ")[0]):'')+'</h2><p>CD Santa Therezinha · Auditoria e Controle de Estoque</p><div class="hm-clock" id="hm-clock"></div></div>'+
+      '<div class="hm-tx"><span class="hm-dt">'+dt.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})+'</span><h2>'+hmSaud()+(nome?', '+esc(nome.split(" ")[0]):'')+'</h2><p class="hm-bv">Bem-vindo à Logística – Santa Therezinha</p><div class="hm-clock" id="hm-clock"></div></div>'+
       '</section>'+
     hmMobHTML()+'<div class="hm-stats">'+(ehGest()?gmHojeEquipe():hmHoje()).map(s=>'<div class="hm-st" style="--c:'+s.c+'"><b data-n="'+s.v+'">0</b><span>'+s.t+'</span></div>').join("")+'</div>'+
     (ehGest()?gmEquipeCard():'')+'<div class="hm-cols"><div class="hm-main"><h3 class="hm-h">O que vamos fazer agora?</h3>'+tiles+'</div>'+
     '<aside class="hm-aside"><div id="hm-pend"></div>'+
       '<button type="button" class="hm-card hm-msg" id="hm-msg" aria-label="Mensagem do dia (toque para virar)"><div class="hm-mf"><span class="hm-mh">Mensagem do dia</span><blockquote>“'+esc(m.fe[0])+'”</blockquote><cite>'+esc(m.fe[1])+'</cite></div><div class="hm-mb"><span class="hm-mh">Logística</span><blockquote>'+esc(m.lg)+'</blockquote><cite>toque para virar</cite></div></button></aside></div>';
-  box.querySelectorAll("[data-hgo]").forEach(b=>b.onclick=()=>go(b.dataset.hgo));hmMobBind(box);
+  box.querySelectorAll("[data-hgo]").forEach(b=>b.onclick=()=>go(b.dataset.hgo));hmMobBind(box);try{hmLogBind(box);}catch(e){}
   $("hm-msg").onclick=e=>e.currentTarget.classList.toggle("vira");
   box.querySelectorAll(".hm-st b").forEach(hmContar);
   const ck=()=>{const c=$("hm-clock");if(c)c.textContent=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});};ck();clearInterval(HM.ck);HM.ck=setInterval(ck,15e3);

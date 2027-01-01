@@ -1698,3 +1698,17 @@ html.mob nav button{overflow:hidden}
 @media (prefers-reduced-motion:reduce){#home .hm-log *{animation:none!important}#home .hm-log .hl-mv{opacity:1}}
 html.mob #home .hm-hero .hm-log{position:relative!important;right:auto;bottom:auto;width:100%;order:2;padding:0 14px;margin-top:-4px}
 html.mob #home .hm-hero .hm-log svg{display:block!important;height:auto!important}
+/* ===== v314: caixas interativas na cena + boas-vindas ===== */
+#home .hm-tx .hm-bv{font-size:1.02rem;font-weight:700;color:#fff;opacity:.95;letter-spacing:-.005em}
+#home .hm-log .hl-cx{pointer-events:auto;cursor:pointer;transition:transform .18s ease,opacity .3s ease;transform-box:fill-box;transform-origin:center bottom;outline:none}
+#home .hm-log .hl-cx:hover,#home .hm-log .hl-cx:focus-visible{transform:translateY(-3px) scale(1.06)}
+#home .hm-log .hl-cx:hover rect,#home .hm-log .hl-cx:focus-visible rect{stroke:#FCD34D;stroke-width:1.6}
+#home .hm-log .hl-cx.hl-vazio{opacity:0;pointer-events:none}
+#home .hm-log .hl-vai{pointer-events:none}
+#home .hm-log .hl-msg{fill:rgba(255,255,255,.8);font:700 10px var(--ui,sans-serif);letter-spacing:.02em}
+#home .hm-log .hl-sc.on .hl-fx{fill:rgba(52,211,153,.55);animation:none}
+#home .hm-log .hl-sc.on .hl-bz{stroke:#34D399}
+#home .hm-log .hl-doca.on .hl-df{stroke:#34D399;fill:rgba(52,211,153,.18)}
+#home .hm-log .hl-doca.on .hl-lz{fill:#FCD34D}
+html.mob #home .hm-tx .hm-bv{font-size:.95rem}
+#home .hm-hero .hm-log{z-index:4}
