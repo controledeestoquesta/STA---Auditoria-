@@ -1299,3 +1299,161 @@ html.mob .bnav,html.mob nav.mob-bar{backdrop-filter:saturate(1.4) blur(14px);-we
 /* v309: cesta básica – valor manual e impressão da comissão */
 .cb-acts{display:flex;justify-content:flex-end;margin:0 0 10px}.cb-acts .save{width:auto;margin:0;padding:10px 18px}
 .cb-risc{text-decoration:line-through;color:var(--muted)}
+
+/* =====================================================================
+   v310 · VISUAL VIDRO — aurora azul, superfícies de vidro fosco,
+   paleta nova nos painéis e seleção interativa. Desligável: data-vis="classico"
+   ===================================================================== */
+html[data-vis="vidro"]{
+  --bg:#E2EBFB;--surface:rgba(255,255,255,.50);--surface-2:rgba(233,240,255,.55);--line:rgba(21,70,200,.13);
+  --brand-soft:rgba(21,70,200,.10);--ink:#0A1A36;--muted:#4F6286;
+  --g-bd:rgba(255,255,255,.75);--g-hi:rgba(255,255,255,.85);--g-blur:saturate(1.8) blur(22px);
+  --sh-1:inset 0 1px 0 var(--g-hi),0 12px 32px -20px rgba(10,40,120,.40);
+  --sh-2:inset 0 1px 0 var(--g-hi),0 26px 56px -24px rgba(10,40,120,.50);
+  --dv1:#2563EB;--dv2:#06B6D4;--dv3:#8B5CF6;--dv4:#10B981;--dv5:#F59E0B;--dv6:#F43F5E;--dv7:#0EA5E9;--dv8:#6366F1;
+  --r-lg:22px;--r-md:14px;
+}
+html[data-vis="vidro"][data-theme="dark"]{
+  --bg:#040A1A;--surface:rgba(16,30,62,.55);--surface-2:rgba(32,52,98,.45);--line:rgba(140,175,255,.14);
+  --brand-soft:rgba(91,140,255,.16);--ink:#EAF1FF;--muted:#A3B4D6;
+  --g-bd:rgba(140,175,255,.18);--g-hi:rgba(255,255,255,.08);
+  --sh-1:inset 0 1px 0 var(--g-hi),0 14px 36px -20px rgba(0,0,0,.8);--sh-2:inset 0 1px 0 var(--g-hi),0 28px 60px -24px rgba(0,0,0,.9);
+}
+@media (prefers-color-scheme:dark){html[data-vis="vidro"]:not([data-theme="light"]){
+  --bg:#040A1A;--surface:rgba(16,30,62,.55);--surface-2:rgba(32,52,98,.45);--line:rgba(140,175,255,.14);
+  --brand-soft:rgba(91,140,255,.16);--ink:#EAF1FF;--muted:#A3B4D6;--g-bd:rgba(140,175,255,.18);--g-hi:rgba(255,255,255,.08);
+  --sh-1:inset 0 1px 0 var(--g-hi),0 14px 36px -20px rgba(0,0,0,.8);--sh-2:inset 0 1px 0 var(--g-hi),0 28px 60px -24px rgba(0,0,0,.9)}}
+
+/* ---------- fundo aurora (azul e branco da empresa) ---------- */
+html[data-vis="vidro"] body,html[data-vis="vidro"].desk body{background:var(--bg)!important}
+html[data-vis="vidro"]::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(40% 44% at 16% 18%,rgba(21,70,200,.75),transparent 70%),
+    radial-gradient(36% 40% at 84% 12%,rgba(56,189,248,.70),transparent 72%),
+    radial-gradient(42% 46% at 72% 88%,rgba(99,102,241,.55),transparent 72%),
+    radial-gradient(38% 42% at 8% 90%,rgba(14,165,233,.55),transparent 72%),
+    linear-gradient(160deg,#EEF4FF 0%,#D9E6FC 48%,#E6EEFF 100%);
+  animation:vx-aurora 38s ease-in-out infinite alternate}
+html[data-vis="vidro"][data-theme="dark"]::before{background:
+    radial-gradient(38% 42% at 18% 20%,rgba(21,70,200,.55),transparent 70%),
+    radial-gradient(34% 38% at 82% 14%,rgba(14,165,233,.28),transparent 72%),
+    radial-gradient(40% 44% at 70% 86%,rgba(99,102,241,.30),transparent 72%),
+    radial-gradient(36% 40% at 10% 88%,rgba(6,182,212,.18),transparent 72%),
+    linear-gradient(160deg,#030817 0%,#071432 50%,#040A1A 100%)}
+@media (prefers-color-scheme:dark){html[data-vis="vidro"]:not([data-theme="light"])::before{background:
+    radial-gradient(38% 42% at 18% 20%,rgba(21,70,200,.55),transparent 70%),radial-gradient(34% 38% at 82% 14%,rgba(14,165,233,.28),transparent 72%),
+    radial-gradient(40% 44% at 70% 86%,rgba(99,102,241,.30),transparent 72%),radial-gradient(36% 40% at 10% 88%,rgba(6,182,212,.18),transparent 72%),
+    linear-gradient(160deg,#030817 0%,#071432 50%,#040A1A 100%)}}
+@keyframes vx-aurora{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(3%,-2%,0) rotate(4deg)}100%{transform:translate3d(-3%,2%,0) rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){html[data-vis="vidro"]::before{animation:none}}
+
+/* ---------- superfícies de vidro ---------- */
+html[data-vis="vidro"] :is(.block,.hm-card,.hm-tile,.ce-kpi,.cv-k,.ocs-fs,.ocs-mini,.gt-box,.ocs-min,.hm-pend,.al-dlg,.pcg-hh,.s2-head),
+html[data-vis="vidro"].desk :is(.block,.hm-card){
+  background:var(--surface)!important;border:1px solid var(--g-bd)!important;
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--sh-1)!important}
+html[data-vis="vidro"] .block .block{backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-vis="vidro"] :is(.block,.hm-card,.hm-tile,.ce-kpi,.cv-k,.ocs-mini,.ocs-fs){position:relative;isolation:isolate}
+/* brilho de borda */
+html[data-vis="vidro"] :is(.block,.hm-card,.hm-tile,.ce-kpi)::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:0;
+  background:linear-gradient(140deg,rgba(255,255,255,.9),rgba(255,255,255,.15) 35%,rgba(21,70,200,.18) 70%,rgba(255,255,255,.55));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.9}
+html[data-vis="vidro"][data-theme="dark"] :is(.block,.hm-card,.hm-tile,.ce-kpi)::before{background:linear-gradient(140deg,rgba(140,175,255,.45),rgba(255,255,255,.04) 40%,rgba(56,189,248,.25) 75%,rgba(140,175,255,.2))}
+/* luz que segue o cursor (posição vem do script) */
+html[data-vis="vidro"] :is(.hm-tile,.ce-kpi,.cv-k,.hm-card,.ocs-fs,.ocs-mini)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:0;transition:opacity .25s;
+  background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55),transparent 60%)}
+html[data-vis="vidro"][data-theme="dark"] :is(.hm-tile,.ce-kpi,.cv-k,.hm-card,.ocs-fs,.ocs-mini)::after{background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(120,165,255,.22),transparent 60%)}
+html[data-vis="vidro"] :is(.hm-tile,.ce-kpi,.cv-k,.hm-card,.ocs-fs,.ocs-mini):hover::after{opacity:1}
+html[data-vis="vidro"] :is(.hm-tile,.ce-kpi,.cv-k,.hm-card)>*{position:relative;z-index:1}
+
+/* documentos e impressão continuam brancos e nítidos */
+html[data-vis="vidro"] :is(#print,#fech,.pd,.gx,.com-rel){--surface:#fff;--surface-2:#F2F5FB;--line:#E2E8F1;--ink:#0B1B33;--muted:#5A6A83}
+html[data-vis="vidro"] :is(#print,#fech,.pd,.gx) :is(.block,.ce-kpi,.cv-k){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-vis="vidro"] .com-rel{background:#fff;border-radius:14px}
+
+/* ---------- topo e navegação ---------- */
+html[data-vis="vidro"].desk header{background:rgba(255,255,255,.45)!important;border-bottom:1px solid var(--g-bd)!important;-webkit-backdrop-filter:saturate(1.8) blur(24px);backdrop-filter:saturate(1.8) blur(24px)}
+html[data-vis="vidro"][data-theme="dark"].desk header{background:rgba(6,14,34,.45)!important}
+html[data-vis="vidro"].desk .sb-kbtn,html[data-vis="vidro"].desk .hd-b{background:rgba(255,255,255,.55);border-color:var(--g-bd);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html[data-vis="vidro"][data-theme="dark"].desk :is(.sb-kbtn,.hd-b){background:rgba(16,30,62,.5)}
+/* barra lateral de vidro azul */
+html.desk[data-sbt="vidro"] nav.s2{background:
+    radial-gradient(280px 220px at 110% 0%,rgba(56,189,248,.35),transparent 70%),
+    radial-gradient(260px 260px at -20% 100%,rgba(99,102,241,.30),transparent 70%),
+    linear-gradient(180deg,rgba(10,37,99,.86) 0%,rgba(11,42,107,.78) 45%,rgba(21,70,200,.70) 100%)!important;
+  border:1px solid rgba(255,255,255,.18)!important;-webkit-backdrop-filter:saturate(1.6) blur(26px);backdrop-filter:saturate(1.6) blur(26px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 30px 60px -30px rgba(8,25,80,.7)!important;
+  --s2-bg:#0B2A6B;--s2-ink:#FFFFFF;--s2-mut:#C8D6F6;--s2-hov:rgba(255,255,255,.10);--s2-line:rgba(255,255,255,.16);--s2-chip:rgba(255,255,255,.10)}
+html.desk[data-sbt="vidro"] .s2-head{background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)!important}
+html.desk[data-sbt="vidro"] .s2-sh .s2-ic{color:#fff;background:color-mix(in srgb,var(--gc) 60%,rgba(255,255,255,.10))}
+html.desk[data-sbt="vidro"] nav.s2 button[data-v]:hover{background:rgba(255,255,255,.10)!important;color:#fff!important}
+html.desk[data-sbt="vidro"] nav.s2 button[data-v][aria-current="page"]{background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(226,236,255,.85))!important;color:#0B2A6B!important;box-shadow:0 12px 28px -12px rgba(0,0,0,.55),inset 0 1px 0 #fff!important}
+html.desk[data-sbt="vidro"] nav.s2 button[data-v][aria-current="page"] .dk-i{color:var(--gc)!important}
+html.desk[data-sbt="vidro"] nav.s2 button[data-v][aria-current="page"]::before{background:#fff}
+/* celular: topo e barra inferior de vidro */
+html[data-vis="vidro"].mob header{background:linear-gradient(135deg,rgba(7,23,53,.88) 0%,rgba(11,42,107,.82) 55%,rgba(21,70,200,.78) 100%)!important;-webkit-backdrop-filter:saturate(1.6) blur(20px);backdrop-filter:saturate(1.6) blur(20px);border-bottom:1px solid rgba(255,255,255,.14)}
+html[data-vis="vidro"].mob .band{background:linear-gradient(180deg,rgba(11,42,107,.92) 0%,rgba(18,58,158,.78) 100%)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html[data-vis="vidro"].mob nav{background:rgba(255,255,255,.58)!important;border:1px solid rgba(255,255,255,.8)!important;-webkit-backdrop-filter:saturate(1.8) blur(24px)!important;backdrop-filter:saturate(1.8) blur(24px)!important;box-shadow:inset 0 1px 0 #fff,0 20px 44px -18px rgba(8,25,80,.5)!important}
+html[data-vis="vidro"][data-theme="dark"].mob nav{background:rgba(10,20,44,.6)!important;border-color:rgba(140,175,255,.18)!important}
+html[data-vis="vidro"].mob nav button[aria-current="page"]{background:linear-gradient(135deg,var(--brand),#38BDF8)!important;color:#fff!important;box-shadow:0 10px 22px -10px rgba(21,70,200,.8)}
+
+/* ---------- campos e botões ---------- */
+html[data-vis="vidro"] :is(.in,.pcg-in,.ce-fld input,.ce-fld select,.ocs-f input,.ocs-f select,.ocs-f textarea,.ocs-qq){background:rgba(255,255,255,.72)!important;border-color:rgba(21,70,200,.16)!important}
+html[data-vis="vidro"][data-theme="dark"] :is(.in,.pcg-in,.ce-fld input,.ce-fld select,.ocs-f input,.ocs-f select,.ocs-f textarea,.ocs-qq){background:rgba(8,18,40,.55)!important;border-color:rgba(140,175,255,.2)!important}
+html[data-vis="vidro"] .save{background:linear-gradient(135deg,#1546C8 0%,#2563EB 45%,#38BDF8 130%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 30px -14px rgba(21,70,200,.75)!important;border:1px solid rgba(255,255,255,.25)!important}
+html[data-vis="vidro"] .btn{background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html[data-vis="vidro"][data-theme="dark"] .btn{background:rgba(16,30,62,.5)}
+html[data-vis="vidro"] .btn:hover{background:rgba(255,255,255,.8)}
+html[data-vis="vidro"] :is(.save,.btn,.hm-tile,.mot button,.seg button){position:relative;overflow:hidden}
+.vx-rp{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 60%);transform:scale(0);animation:vx-rp .6s ease-out forwards;z-index:2}
+@keyframes vx-rp{to{transform:scale(1);opacity:0}}
+
+/* ---------- seleção interativa (atividades, motivos, abas, filtros) ---------- */
+html[data-vis="vidro"] :is(.mot button,.seg button,.ocs-chips button,.ce-dsc button,.ocs-per button,.pcg-tabs button,.cz-tabs button){transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s,color .2s}
+html[data-vis="vidro"] :is(.mot button,.seg button,.ocs-chips button,.ce-dsc button):hover{transform:translateY(-2px)}
+html[data-vis="vidro"] :is(.mot button[aria-checked="true"],.mot button.on,.seg button[aria-pressed="true"],.ocs-chips button[aria-pressed="true"],.ce-dsc button[aria-pressed="true"],.pcg-tabs button.on,.cz-tabs button.on,.cz-tabs button[aria-selected="true"]){
+  background:linear-gradient(135deg,#1546C8 0%,#2563EB 55%,#38BDF8 140%)!important;color:#fff!important;border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px -10px rgba(21,70,200,.8),0 0 0 4px rgba(56,189,248,.18)!important;animation:vx-pop .35s cubic-bezier(.2,1.4,.4,1)}
+html[data-vis="vidro"] .mot button[aria-checked="true"]::after{content:"✓";position:absolute;top:6px;right:8px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.95);color:#1546C8;font-size:.7rem;font-weight:900;display:grid;place-items:center;animation:vx-chk .3s .05s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes vx-pop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes vx-chk{from{transform:scale(0) rotate(-45deg)}to{transform:scale(1) rotate(0)}}
+/* cartões de atividade do Início */
+html[data-vis="vidro"] .hm-tile{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s;will-change:transform}
+html[data-vis="vidro"] .hm-tile:hover{box-shadow:var(--sh-2)!important}
+html[data-vis="vidro"] .hm-tile .hm-ic{transition:transform .3s cubic-bezier(.2,1.4,.4,1);box-shadow:0 8px 18px -8px color-mix(in srgb,var(--gc,#1546C8) 80%,transparent)}
+html[data-vis="vidro"] .hm-tile:hover .hm-ic{transform:scale(1.12) rotate(-6deg)}
+html[data-vis="vidro"] .hm-tile:active{transform:scale(.97)!important}
+
+/* ---------- painéis: paleta nova nos indicadores ---------- */
+html[data-vis="vidro"] .ce-kpi{border-radius:18px!important;overflow:hidden}
+html[data-vis="vidro"] .ce-kpi strong{background:linear-gradient(135deg,var(--k1,#1546C8),var(--k2,#38BDF8));-webkit-background-clip:text;background-clip:text;color:transparent!important}
+html[data-vis="vidro"] .ce-kpi.k-brand{--k1:#1546C8;--k2:#38BDF8}
+html[data-vis="vidro"] .ce-kpi.k-ok{--k1:#059669;--k2:#34D399}
+html[data-vis="vidro"] .ce-kpi.k-bad{--k1:#E11D48;--k2:#FB7185}
+html[data-vis="vidro"] .ce-kpi.k-med{--k1:#D97706;--k2:#FBBF24}
+html[data-vis="vidro"] .ce-kpi.k-vac{--k1:#7C3AED;--k2:#C084FC}
+html[data-vis="vidro"] .ce-kpi.k-off{--k1:#0891B2;--k2:#22D3EE}
+html[data-vis="vidro"] .ce-kpi>span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:linear-gradient(135deg,var(--k1,#1546C8),var(--k2,#38BDF8));box-shadow:0 0 0 3px color-mix(in srgb,var(--k2,#38BDF8) 25%,transparent)}
+html[data-vis="vidro"] .ce-kpi.hero{background:linear-gradient(135deg,rgba(11,42,107,.92) 0%,rgba(21,70,200,.88) 55%,rgba(56,189,248,.80) 130%)!important;border-color:rgba(255,255,255,.3)!important}
+html[data-vis="vidro"] .ce-kpi.hero strong{background:none;color:#fff!important}
+html[data-vis="vidro"] .ce-kpi.hero>span::before{background:#fff}
+html[data-vis="vidro"] .cv-kpis .cv-k{border-radius:18px!important;overflow:hidden}
+html[data-vis="vidro"] .cv-kpis .cv-k::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;z-index:2;background:linear-gradient(90deg,var(--k1),var(--k2))}
+html[data-vis="vidro"] .cv-kpis .cv-k:nth-child(6n+1){--k1:#1546C8;--k2:#38BDF8}
+html[data-vis="vidro"] .cv-kpis .cv-k:nth-child(6n+2){--k1:#7C3AED;--k2:#C084FC}
+html[data-vis="vidro"] .cv-kpis .cv-k:nth-child(6n+3){--k1:#0891B2;--k2:#22D3EE}
+html[data-vis="vidro"] .cv-kpis .cv-k:nth-child(6n+4){--k1:#059669;--k2:#34D399}
+html[data-vis="vidro"] .cv-kpis .cv-k:nth-child(6n+5){--k1:#D97706;--k2:#FBBF24}
+html[data-vis="vidro"] .cv-kpis .cv-k:nth-child(6n+6){--k1:#E11D48;--k2:#FB7185}
+/* tabelas dentro do vidro */
+html[data-vis="vidro"] :is(.pcg-t,.oc-tab,.ocs-tab,.tbl) thead th{background:rgba(21,70,200,.08)}
+html[data-vis="vidro"] :is(.pcg-t,.ocs-tab) tbody tr:hover{background:rgba(56,189,248,.08)}
+/* modais e avisos */
+html[data-vis="vidro"] :is(.ocs-mod,.gt-bg,#gate .gt-bg){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html[data-vis="vidro"] .ocs-min{background:rgba(255,255,255,.82)!important}
+html[data-vis="vidro"][data-theme="dark"] .ocs-min{background:rgba(12,24,52,.85)!important}
+/* títulos */
+html[data-vis="vidro"].desk .band h1{background:linear-gradient(120deg,#0A1A36 0%,#1546C8 60%,#0EA5E9 110%);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-vis="vidro"][data-theme="dark"].desk .band h1{background:linear-gradient(120deg,#FFFFFF 0%,#9CC0FF 60%,#67E8F9 110%);-webkit-background-clip:text;background-clip:text}
+/* aparelhos mais fracos: menos desfoque */
+@media (max-width:560px){html[data-vis="vidro"]{--g-blur:saturate(1.6) blur(14px)}}
