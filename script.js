@@ -162,7 +162,7 @@ function aplicarPerms(){setTimeout(gestAplicar,0);try{paintXnc();}catch(e){}let 
   const fa=$("f-aba");if(fa){const pv=v=>podeVer(v==="validade"?"vla":v);[...fa.options].forEach(o=>o.hidden=!pv(o.value));if(!pv(fa.value)){const o=[...fa.options].find(x=>pv(x.value));if(o)fa.value=o.value;}}}
 async function sha256(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}catch(e){return "";}}
 function lgMsg(m){$("lg-msg").textContent=m||"";}
-function entrar(){setTimeout(()=>carregarApoio(),500);store.set("audcd_login",LOGIN);auditor=LOGIN.mat;store.set("audcd_auditor",auditor);$("login").hidden=true;aplicarPerms();paintWho();go("inicio");renderRecords();store.set("audcd_ultmat",LOGIN.mat);toast("Olá, "+String(nomeAud()).split(" ")[0]+".");setTimeout(()=>sheetSync(),300);setTimeout(()=>novMostrar(),900);setTimeout(()=>{if(!DEMO&&SHEET_URL&&navigator.onLine)carregarFech(false);},5000);}
+function entrar(){setTimeout(()=>carregarApoio(),500);store.set("audcd_login",LOGIN);auditor=LOGIN.mat;store.set("audcd_auditor",auditor);$("login").hidden=true;aplicarPerms();paintWho();go("inicio");renderRecords();store.set("audcd_ultmat",LOGIN.mat);toast("Olá, "+String(nomeAud()).split(" ")[0]+".");setTimeout(()=>sheetSync(),300);setTimeout(()=>{if(!DEMO&&SHEET_URL&&navigator.onLine)carregarFech(false);},5000);}
 async function fazerLogin(){
   const mat=$("lg-mat").value.replace(/\D/g,""),sen=$("lg-sen").value.trim();lgMsg("");
   if(!mat||!sen){lgMsg("Informe matrícula e senha.");return;}
@@ -5433,7 +5433,7 @@ const APP_NOME={noticias:"Notícias",entret:"Entretenimento",ruas:"Auditoria de 
 (function(){if(!document.documentElement.classList.contains("mob"))return;const nav=document.querySelector("nav");if(!nav)return;
   const GR=[["Início",["inicio"]],["Lançamentos de auditoria",["ruas","retorno","cnt","spk","vla","chep","cargas","box","aero","procura"]],["Solicitações internas",["adega","sac","ocsa"]],["Solicitação Operacional",["lib","vales","cvl","mis","chres","coz"]],["Controle de Estoque",["curva","curvaa","shl","dev","inv","cesta"]],["Transportes",["rtz","pcg","sol","sct"]],["Gestão Estoque",["metas","desemp","feedback","ncaud","ncenc","ocio","cha","com","fechamento","registros"]],["Recebimento",["rcha"]],["Separação",["sep"]],["Prevenção de Perdas",["pp","cozv","ncava"]],["Sistema",["rot","bases","admin"]]];
   const mb=document.createElement("button");mb.type="button";mb.className="mn-btn";mb.setAttribute("aria-label","Todas as abas");mb.innerHTML='<span class="mn-ic">☰</span><span>Menu</span>';nav.prepend(mb);
-  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v312 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
+  const sh=document.createElement("div");sh.className="mn-sheet";sh.hidden=true;sh.innerHTML='<div class="mn-bg"></div><div class="mn-box" role="dialog" aria-label="Todas as abas"><div class="mn-h"><b>Suas telas <small style="font-weight:500;color:var(--muted)">· app v313 · <a href="#" onclick="event.preventDefault();if(window.forcarAtualizacao&&confirm(\'Buscar a versão mais nova do portal agora?\'))window.forcarAtualizacao();" style="color:inherit">atualizar</a></small></b><button type="button" class="mn-x" aria-label="Fechar">×</button></div><div class="mn-list"></div></div>';document.body.appendChild(sh);
   const fecha=()=>{sh.hidden=true;};sh.querySelector(".mn-bg").onclick=fecha;sh.querySelector(".mn-x").onclick=fecha;
   mb.onclick=()=>{const L=sh.querySelector(".mn-list"),vis=v=>{const b=nav.querySelector('button[data-v="'+v+'"]');return b&&!b.hidden?b:null;};
     L.innerHTML=GR.map(([t,vs])=>{const bs=vs.map(v=>[v,vis(v)]).filter(x=>x[1]);if(!bs.length)return "";return '<div class="mn-g"><div class="mn-gt">'+t+'</div>'+bs.map(([v,b])=>'<button type="button" data-mv="'+v+'"'+(b.getAttribute("aria-current")==="page"?' class="on"':'')+'>'+esc((BAND[v]&&BAND[v][0])||b.textContent.trim())+'</button>').join("")+'</div>';}).join("");
@@ -5530,7 +5530,7 @@ setInterval(async()=>{if(document.hidden||!CE.cfg||CE.busy)return;const v=["cha"
     const body=document.createElement("div");body.className="dk-gb";body.id="dk-gb-"+id;vs.forEach(v=>{if(btn[v])body.appendChild(btn[v]);});g.appendChild(body);nav.appendChild(g);
     if(col){const h=g.querySelector(".dk-col");if(!aberto)body.hidden=true;h.onclick=()=>{const ab=body.hidden;body.hidden=!ab;h.setAttribute("aria-expanded",String(ab));try{localStorage.setItem("audcd_dk_lanc",ab?"1":"0");}catch(e){}};}});
   Object.values(btn).forEach(b=>{if(!b.closest(".dk-g"))$("dk-gb-gest").appendChild(b);});
-  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v312</small></div>');
+  nav.insertAdjacentHTML("beforeend",'<div class="dk-foot"><button type="button" class="dk-mob">Usar versão mobile</button><small>Versão desktop · Santa Therezinha · app v313</small></div>');
   nav.querySelector(".dk-mob").onclick=()=>setModo("mobile");
   /* usuário logado + sair: fixo no rodapé da barra lateral */
   nav.insertAdjacentHTML("beforeend",'<div class="dk-user"><div class="dk-u-id" id="dk-u-id" role="button" tabindex="0" title="Minha conta"><i class="dk-av" id="dk-av"></i><div class="dk-u-tx"><b id="dk-u-n">Identificar auditor</b><span id="dk-u-m"></span></div></div><button type="button" class="dk-out" id="dk-out" title="Sair da conta" aria-label="Sair da conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>');
@@ -5748,7 +5748,7 @@ function novMostrar(force){if(!LOGIN)return;if(!force&&store.get("audcd_nov","")
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)location.reload();});setInterval(()=>{if(Date.now()-ultMexe>120000&&!digitando())location.reload();},15000);});
     const chk=()=>{navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});verSite();};
     /* v292: confere a versão publicada direto no servidor; se o aparelho ficou preso numa versão velha, limpa a cópia e recarrega */
-    const APPV=("app v312").slice(5);
+    const APPV=("app v313").slice(5);
     window.forcarAtualizacao=async function(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.filter(k=>/^sta-v/.test(k)).map(k=>caches.delete(k)));}catch(e){}location.replace(location.pathname+"?u="+Date.now());};
     async function verSite(){try{const t=await (await fetch("sw.js?c="+Date.now(),{cache:"no-store"})).text(),m=t.match(/sta-v(\d+)/);if(!m||m[1]===APPV||+m[1]<+APPV)return;
       const k="audcd_forca_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
@@ -6483,17 +6483,23 @@ function hmCamiao(){const F=hmFesta(),ano=new Date().getFullYear()+1;let bau='<r
     txt='<text x="75" y="186" text-anchor="middle" font-size="13" font-weight="800" fill="#1E3A8A" font-family="Arial">STA</text><text x="75" y="204" text-anchor="middle" font-size="13" font-weight="900" fill="#B45309" font-family="Arial" letter-spacing="1">'+ano+'</text>';
     extra='<g class="hm-bri">'+[[22,138,1],[70,130,.8],[128,140,1.1]].map(([x,y,s],i)=>'<path d="M0-7L1.6-1.6L7 0L1.6 1.6L0 7L-1.6 1.6L-7 0L-1.6-1.6Z" fill="#F59E0B" transform="translate('+x+','+y+') scale('+s+')" style="animation-delay:'+(i*.5)+'s"/>').join("")+'</g>';}
   return '<g class="hm-cam'+(F?' hm-'+F:'')+'">'+bau+txt+extra+'<path d="M150 168h34l22 22v22h-56z" fill="#1D4ED8"/><rect x="160" y="174" width="24" height="16" rx="2" fill="#BFDBFE"/>'+(F==="natal"?'<path d="M161 168q11-14 22 0z" fill="#DC2626"/><rect x="159" y="166" width="26" height="4" rx="2" fill="#fff"/><circle cx="183" cy="160" r="3" fill="#fff"/>':'')+'<circle cx="30" cy="214" r="11" fill="#0F172A"/><circle cx="120" cy="214" r="11" fill="#0F172A"/><circle cx="185" cy="214" r="11" fill="#0F172A"/></g>';}
-function hmCena(){/* v311: fluxo logístico do CD — recebimento → armazenagem → separação → conferência → expedição (toque numa etapa para abrir) */
-  const t0=new Date();t0.setHours(0,0,0,0);let A=[];try{A=allRecs().filter(r=>(r.ts||0)>=t0.getTime());}catch(e){}
-  const n=ab=>A.filter(r=>ab.includes(r._aba)).length;
-  const E=[["Recebimento","Entrada e devoluções",["rcha","dev","lib"],["dev","devolucao"],'<path d="M3 7h13v10H3zM16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',"#38BDF8"],
-    ["Armazenagem","Ruas, aéreo e validade",["ruas","cnt","aero","vla"],["ruas","contagem","aereo","validade"],'<path d="M4 20V6l8-3 8 3v14"/><path d="M8 20v-6h8v6M8 10h8"/>',"#60A5FA"],
-    ["Separação","Picking e sobras/faltas",["sep","spk","retorno"],["retorno","spk","picking"],'<path d="M5 4h14v6H5zM5 14h6v6H5zM14 14h5v6h-5"/>',"#818CF8"],
-    ["Conferência","Cargas, BOX e SAC",["cargas","box","sac"],["cargas","box","sac"],'<path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/>',"#22D3EE"],
-    ["Expedição","Saída para as lojas",["cargas","ocsa","chep"],["chep"],'<path d="M2 16V7h11v9M13 10h4l4 3v3h-8"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',"#34D399"]];
-  return '<div class="hm-scene hm-flow" role="group" aria-label="Fluxo do CD"><svg class="hf-line" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path id="hf-p" d="M40 20 H960"/><circle r="5" class="hf-dot"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#hf-p"/></animateMotion></circle><circle r="5" class="hf-dot"><animateMotion dur="6s" begin="2s" repeatCount="indefinite"><mpath href="#hf-p"/></animateMotion></circle><circle r="5" class="hf-dot"><animateMotion dur="6s" begin="4s" repeatCount="indefinite"><mpath href="#hf-p"/></animateMotion></circle></svg>'+
-    E.map(([t,s,vs,abas,ic,c],i)=>{const v=vs.find(x=>{try{return podeVer(x);}catch(e){return false;}})||"",q=n(abas);
-      return '<button type="button" class="hf-st" style="--c:'+c+';--i:'+i+'"'+(v?' data-hgo="'+v+'"':' disabled')+' title="'+esc(t+" · "+s)+'"><span class="hf-ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>'+(q?'<em>'+q+'</em>':'')+'</span><b>'+t+'</b><small>'+s+'</small></button>';}).join("")+'</div>';}
+function hmCena(){/* v313: cena logística só visual — porta-paletes, esteira com leitor e doca (sem interação) */
+  const cx=(x,y,w,h,k)=>'<g class="hl-cx'+(k||"")+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="1.5"/><path d="M'+(x+w/2)+' '+y+'v'+h*.45+'"/></g>';
+  const pal=(x,y,w)=>'<rect class="hl-pal" x="'+x+'" y="'+y+'" width="'+w+'" height="4" rx="1"/>';
+  let r='';const lv=[{y:52,b:56},{y:96,b:100},{y:140,b:144}];
+  [[26,112],[118,204],[210,296]].forEach(([a,b],i)=>lv.forEach((l,j)=>{const w=b-a-14,full=(i*3+j)%4!==1;
+    r+=pal(a+7,l.y-4,w);if(full){r+=cx(a+9,l.y-26,w/2-3,22,(i+j)%2?" b":"")+cx(a+9+w/2,l.y-20,w/2-4,16,(i+j)%2?"":" b");}else r+=cx(a+9,l.y-16,w/2-3,12," b");}));
+  let bm='';lv.forEach(l=>bm+='<rect class="hl-bm" x="20" y="'+l.b+'" width="282" height="5" rx="1"/>');
+  let up='';[20,112,204,296].forEach(x=>up+='<rect class="hl-up" x="'+x+'" y="14" width="6" height="140" rx="1"/>');
+  let rol='';for(let x=338;x<=604;x+=14)rol+='<circle class="hl-rl" cx="'+x+'" cy="134" r="3"/>';
+  const mv=(d)=>'<g class="hl-mv" style="animation-delay:'+d+'s"><rect class="hl-cxm" x="334" y="108" width="30" height="22" rx="2"/><path class="hl-tp" d="M349 108v22"/><rect class="hl-et" x="338" y="114" width="9" height="6" rx="1"/></g>';
+  return '<div class="hm-log" aria-hidden="true"><svg viewBox="0 0 660 160" preserveAspectRatio="xMaxYMax meet">'+
+    '<rect class="hl-chao" x="0" y="154" width="660" height="6"/>'+up+r+bm+
+    '<g class="hl-doca"><rect class="hl-df" x="584" y="34" width="70" height="120" rx="3"/><g class="hl-pt">'+[0,1,2,3,4].map(i=>'<rect x="590" y="'+(40+i*9)+'" width="58" height="6" rx="1"/>').join("")+'</g><text x="619" y="28" text-anchor="middle">DOCA 03</text><circle class="hl-lz" cx="646" cy="28" r="3.5"/></g>'+
+    '<rect class="hl-es" x="330" y="130" width="282" height="9" rx="4.5"/>'+rol+'<path class="hl-pe" d="M346 139v15M600 139v15M472 139v15"/>'+
+    mv(0)+mv(3)+mv(6)+
+    '<g class="hl-sc"><path class="hl-sf" d="M458 146V84h30v62"/><rect class="hl-sh" x="456" y="80" width="34" height="8" rx="2"/><path class="hl-bz" d="M462 92h22"/><rect class="hl-fx" x="462" y="92" width="22" height="38"/></g>'+
+    '</svg></div>';}
 function hmHoje(){const t0=new Date();t0.setHours(0,0,0,0);const T=t0.getTime(),A=allRecs().filter(r=>(r.ts||0)>=T),M=A.filter(r=>String(r.Matricula_Auditor)===String(auditor));
   const pend=[...HIST.values()].filter(r=>r._sheet!==SHEET_URL&&String(r.Matricula_Auditor||auditor)===String(auditor)).length+vlcFilaLer().filter(x=>x.auditor===auditor).length;
   let ruas=0;try{const ag=cntAgrega(A.filter(r=>r._aba==="contagem"),()=>"d").d;ruas=ag?ag.nRuas:0;}catch(e){}

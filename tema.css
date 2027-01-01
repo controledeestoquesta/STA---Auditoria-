@@ -1669,3 +1669,32 @@ html.mob nav button{overflow:hidden}
 .nc-std.nce-d{position:relative;padding-top:9mm!important}
 .nc-std.nce-d::before{content:"NOTIFICAÇÃO DE NÃO CONFORMIDADE · GESTÃO";position:absolute;left:0;right:0;top:0;padding:7px 12px;background:linear-gradient(90deg,#7F1D1D 0%,#B91C1C 60%,#DC2626 100%);color:#fff;font:900 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.16em;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .nc-std.nce-d h1{text-transform:uppercase;letter-spacing:-.01em}
+/* ===== v313: cena logística só visual no topo da home (sem interação) ===== */
+#home .hm-hero .hm-log{position:absolute;right:22px;bottom:0;width:min(52%,620px);height:auto;pointer-events:none;z-index:1;user-select:none}
+#home .hm-log svg{display:block;width:100%;height:auto}
+#home .hm-log .hl-chao{fill:rgba(255,255,255,.10)}
+#home .hm-log .hl-up{fill:rgba(191,219,254,.55)}
+#home .hm-log .hl-bm{fill:#F59E0B;opacity:.85}
+#home .hm-log .hl-pal{fill:rgba(255,255,255,.35)}
+#home .hm-log [class^="hl-cx"] rect{fill:#C8965A;stroke:rgba(0,0,0,.18);stroke-width:.8}
+#home .hm-log .hl-cx.b rect{fill:#B98244}
+#home .hm-log [class^="hl-cx"] path,#home .hm-log .hl-tp{stroke:rgba(255,255,255,.45);stroke-width:1.6;fill:none}
+#home .hm-log .hl-df{fill:rgba(2,12,40,.45);stroke:rgba(255,255,255,.45);stroke-width:2}
+#home .hm-log .hl-pt rect{fill:rgba(255,255,255,.22)}
+#home .hm-log text{fill:rgba(255,255,255,.75);font:800 9px var(--ui,sans-serif);letter-spacing:.08em}
+#home .hm-log .hl-lz{fill:#34D399;animation:hl-pisca 2.4s ease-in-out infinite}
+#home .hm-log .hl-es{fill:rgba(255,255,255,.22)}
+#home .hm-log .hl-rl{fill:rgba(255,255,255,.55)}
+#home .hm-log .hl-pe{stroke:rgba(255,255,255,.3);stroke-width:3;fill:none}
+#home .hm-log .hl-cxm{fill:#D6A86A;stroke:rgba(0,0,0,.2);stroke-width:.8}
+#home .hm-log .hl-et{fill:#fff}
+#home .hm-log .hl-mv{opacity:0;animation:hl-esteira 9s linear infinite;will-change:transform}
+#home .hm-log .hl-sf{fill:none;stroke:rgba(255,255,255,.7);stroke-width:4;stroke-linejoin:round}
+#home .hm-log .hl-sh{fill:#1E3A8A;stroke:rgba(255,255,255,.7);stroke-width:1.5}
+#home .hm-log .hl-bz{stroke:#F43F5E;stroke-width:2;stroke-linecap:round}
+#home .hm-log .hl-fx{fill:rgba(244,63,94,.16);animation:hl-pisca 3s ease-in-out infinite}
+@keyframes hl-esteira{0%{transform:translateX(0);opacity:0}6%{opacity:1}88%{opacity:1}100%{transform:translateX(250px);opacity:0}}
+@keyframes hl-pisca{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#home .hm-log *{animation:none!important}#home .hm-log .hl-mv{opacity:1}}
+html.mob #home .hm-hero .hm-log{position:relative!important;right:auto;bottom:auto;width:100%;order:2;padding:0 14px;margin-top:-4px}
+html.mob #home .hm-hero .hm-log svg{display:block!important;height:auto!important}
